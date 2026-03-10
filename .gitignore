@@ -177,9 +177,6 @@ credentials/
 totp_secrets.json
 
 # ─── Machine-specific CLAUDE files ──────────────────
-CLAUDE_SERVER.md
-CLAUDE_DEV.md
-CLAUDE_MAC.md
 
 # ─── Logs ────────────────────────────────────────────
 *.log
