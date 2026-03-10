@@ -1,5 +1,7 @@
 # Kalamiq (களம் + IQ) — The Intelligent Trading Arena
 
+**Repo:** https://github.com/navaneeshnagarajan/KalamIQ
+
 Autonomous + manual Indian F&O trading platform built on OpenAlgo v2.
 Four core modules: **Strilox** (scalper) · **Zeptiq** (AI engine) · **ThetaKine** (strategies) · **Qarvest** (screener)
 Multi-broker routing via AlgoMirror. Powered by Ollama + OpenClaw.

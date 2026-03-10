@@ -1,6 +1,7 @@
 # The Definitive Master Blueprint for Autonomous Indian F&O Trading
 
 **Project: Kalamiq** (களம் + IQ) — The Intelligent Trading Arena
+**Repo:** https://github.com/navaneeshnagarajan/KalamIQ
 **Built on:** OpenAlgo v2 + OpenClaw + Ollama + AlgoMirror
 **Target:** Fully autonomous options selling, manual scalping, multi-broker routing
 **SEBI Compliance Deadline:** April 1, 2026
