@@ -1,11 +1,12 @@
 # KalamIQ (களம் + IQ) — The Intelligent Trading Arena
 
 **Repo:** https://github.com/navaneeshnagarajan/KalamIQ
-**Status:** Week 1 complete — infrastructure live, entering Week 2 (data pipeline)
+**Status:** Week 1 complete — all infrastructure live across 3 machines
+**Last updated:** 2026-03-13
 
 Autonomous + manual Indian F&O trading platform built on OpenAlgo v2.
-Four core modules: **Strilox** (scalper terminal) · **Zeptiq** (AI engine) · **ThetaKine** (strategies) · **Qarvest** (screener)
-Multi-broker routing via AlgoMirror. AI inference via LM Studio + Ollama.
+Four modules: **Strilox** (scalper) · **Zeptiq** (AI engine) · **ThetaKine** (strategies) · **Qarvest** (screener)
+Multi-broker routing via AlgoMirror.
 
 ## Architecture
 
@@ -14,196 +15,188 @@ KalamIQ/
 ├── openalgo/              # OpenAlgo v2 core (gunicorn, port 5000) — DO NOT MODIFY, extend via API
 ├── algomirror/            # Multi-account router (Flask, port 8000)
 ├── strilox/               # Manual scalping terminal (Vite/React, port 3000)
+│   └── src/
+│       ├── charts/        # TradingView Lightweight Charts v5 + PineTS
+│       ├── scalper/       # 3-chart CE/Spot/PE layout, keyboard trading
+│       ├── optionchain/   # Live OC with Greeks, OI, IV
+│       └── hooks/         # useOpenAlgoREST, useOpenAlgoWS, useChartSync
 ├── thetakine/             # Autonomous strategy engine
-├── qarvest/               # Screener & analytics engine
-├── zeptiq/                # AI/ML engine (LightGBM, Chronos, RAG, RL)
-├── data/                  # Market data layer (DuckDB, Parquet, jugaad-data)
-├── alerts/                # Telegram bot + OI/PCR monitoring daemons
-├── infra/                 # Auto-login (pyotp), cron jobs, deployment
-└── docs/                  # Blueprints, machine configs
-    └── KalamIQ-machine-configs/
-        ├── CLAUDE_SERVER.md
-        ├── CLAUDE_DEV.md
-        └── CLAUDE_MAC.md
+│   ├── base.py            # BaseStrategy abstract class
+│   ├── straddle_v1.py     # ATM straddle with rolling adjustments
+│   ├── strangle_oi.py     # OI-based strike selection strangle
+│   ├── orb_scalp.py       # Opening Range Breakout scalper
+│   └── regime_detector.py # VIX + ADX + PCR regime classification
+├── qarvest/               # Screener & analytics
+│   ├── greeks.py          # Black-76 Greeks (uses OpenAlgo API)
+│   ├── iv_surface.py      # 3D IV surface via Plotly
+│   ├── screener.py        # OI spurts, PCR extremes, IV rank
+│   └── payoff.py          # Multi-leg strategy payoff diagrams
+├── zeptiq/                # AI/ML engine
+│   ├── features.py        # 50+ feature engineering pipeline
+│   ├── lgbm_signal.py     # LightGBM direction probability
+│   ├── rag_pipeline.py    # LlamaIndex + ChromaDB + LM Studio
+│   └── finrl_agent.py     # RL position management (PPO)
+├── data/                  # Market data layer
+│   ├── dhan_downloader.py # Dhan Rolling Option API (5yr expired options)
+│   ├── jugaad_fetcher.py  # NSE bhavcopies, live OC, FII/DII
+│   └── historify/         # DuckDB historical data (Parquet import)
+├── alerts/                # Monitoring and notifications
+│   └── telegram_bot.py    # Trade alerts, /positions, /killswitch
+├── infra/                 # Deployment and automation
+│   ├── auto_login.py      # pyotp TOTP auto-login at 8:30 AM
+│   └── check_session.py   # Health check at 9:10 AM
+├── docs/                  # Documentation
+│   ├── Kalamiq_Master_Blueprint.md
+│   ├── Autonomous_Indian_F_and_O_Platform__Enhancement_Blueprint.md
+│   ├── OPERATIONS_GUIDE.md
+│   └── KalamIQ-machine-configs/
+│       ├── CLAUDE_SERVER.md
+│       ├── CLAUDE_DEV.md
+│       └── CLAUDE_MAC.md
+├── CLAUDE.md              # This file (project context for all agents)
+├── AGENTS.md              # Codebase structure (GitNexus-generated)
+├── DEVLOG.md              # Agent change log — READ before work, APPEND after
+└── README.md
 ```
 
 ## Brokers
 
 | Role | Broker | Why |
 |------|--------|-----|
-| Primary (data + paper) | **Dhan** | 5yr expired options API, best WebSocket, Sandbox mode |
-| Execution (₹0 brokerage) | **Kotak Neo** | Zero API brokerage, SEBI compliant |
-| Backup | **Upstox** | Contract-level expired options data |
+| Primary (data + paper) | **Dhan** | 5yr expired options API, best WebSocket, Sandbox mode ₹1Cr |
+| Execution (₹0 brokerage) | **Kotak Neo** | Zero API brokerage — not yet configured |
+| Backup | **Upstox** | Contract-level expired options data — not yet configured |
 
 ## Three Machines
 
-| Machine | IP | OS | GPU | Primary Role | LLM |
-|---------|-----|-----|-----|-------------|-----|
-| Custom PC | 192.168.8.50 / 10.10.10.1 (VPN) | Ubuntu 24.04 Desktop | RX 6600 XT 8GB (ROCm) | 24/7 trading server | Ollama + LM Studio GUI |
-| Acer Nitro | 10.10.10.2 (VPN) | Windows 11 | RTX 5050 8GB (CUDA) | ML training + dev | LM Studio GUI |
-| MacBook Air M4 | 10.10.10.3 (VPN) | macOS | M4 16GB (Metal/MLX) | Mobile dev | LM Studio GUI (MLX) |
+| Machine | IP | OS | GPU | LLM Runtime | Primary Role |
+|---------|-----|-----|-----|-------------|-------------|
+| Custom PC | 192.168.8.50 / VPN 10.10.10.1 | Ubuntu 24.04 Desktop | RX 6600 XT 8GB (ROCm 6.4) | LM Studio GUI (GGUF) | 24/7 trading server |
+| Acer Nitro | VPN 10.10.10.2 | Windows 11 | RTX 5050 8GB (CUDA 12.8) | LM Studio GUI (CUDA) | ML training + dev |
+| MacBook M4 | VPN 10.10.10.3 | macOS 26.3.1 | M4 16GB (Metal/MLX) | LM Studio GUI (MLX) | Mobile dev + monitoring |
 
 ## Network
 
-- **WAN1:** ACT Fibernet 500Mbps — 106.51.153.65 (primary)
-- **WAN2:** BSNL 200Mbps — 117.221.66.155 (failover)
-- **Router:** TP-Link ER605 (dual WAN, load balancing)
+- **WAN1 (primary):** ACT Fibernet 500Mbps — 106.51.153.65
+- **WAN2 (failover):** BSNL 200Mbps — 117.221.66.155
+- **Router:** TP-Link ER605 (dual WAN, policy routing: server → ACT primary)
 - **Mesh:** TP-Link Deco X60 ×3
-- **VPN:** WireGuard (10.10.10.0/24) — auto-connect on all devices
+- **VPN:** WireGuard (10.10.10.0/24, port 51820, auto-connect all devices)
 - **DDNS:** kalamiq.ddns.net (No-IP, auto-updated every 10s from Ubuntu)
-- **Static IP:** Both WANs registered with Dhan for SEBI compliance
+- **Port forwarding:** UDP 51820 on both WANs → 192.168.8.50
 
-## LLM Inference
+## LLM Inference (LM Studio on all machines, LM Link connected)
 
-| Machine | Runtime | Model | Speed | API Port |
-|---------|---------|-------|:-----:|:--------:|
-| Ubuntu | Ollama (OpenClaw) + LM Studio | Qwen 3.5 9B Q4_K_M | 29.74 tk/s | 11434 + 1234 |
-| Nitro | LM Studio | Qwen 3.5 9B Q4_K_M | 37.37 tk/s | 1234 |
-| Mac | LM Studio (MLX) | Qwen3 8B MLX 4-bit | 21.18 tk/s | 1234 |
+| Machine | Model | Quant | Context | Speed | Port |
+|---------|-------|:-----:|:-------:|:-----:|:----:|
+| Ubuntu | Qwen 3.5 9B | Q4_K_M GGUF | 32768 | 29.74 tk/s | 1234 |
+| Nitro | Qwen 3.5 9B | Q4_K_M GGUF | 4096 | 37.37 tk/s | 1234 |
+| Mac | Qwen3 8B | MLX 4-bit | 8192 | 21.18 tk/s | 1234 |
 
-LM Link connects all three machines — any model accessible from any device, E2E encrypted.
+LM Link connects all three — any model accessible from any device, E2E encrypted.
+Ollama has been completely removed from all machines.
 
 ## Services on Ubuntu (all auto-start on boot)
 
-| Service | Port | Manager | Status |
-|---------|:----:|---------|:------:|
-| OpenAlgo (gunicorn+eventlet) | 5000 | systemd `openalgo` | ✅ |
-| OpenClaw | 18789 | systemd (loopback) | ✅ |
-| Ollama | 11434 | systemd `ollama` | ✅ |
-| LM Studio | 1234 | GUI app | ✅ |
-| Cockpit | 9090 | systemd | ✅ |
-| WireGuard | 51820 | systemd `wg-quick@wg0` | ✅ |
-| DDNS Watcher | — | systemd `ddns-watch` | ✅ |
+| Service | Port | Manager | Check command |
+|---------|:----:|---------|--------------|
+| OpenAlgo (gunicorn+eventlet) | 5000 | systemd `openalgo` | `sudo systemctl status openalgo` |
+| OpenClaw gateway | 18789 | systemd user `openclaw-gateway` | `openclaw gateway status` |
+| LM Studio server | 1234 | GUI app / `lms server start` | `curl http://127.0.0.1:1234/v1/models` |
+| Cockpit | 9090 | systemd | Browser: http://127.0.0.1:9090 |
+| WireGuard | 51820 | systemd `wg-quick@wg0` | `sudo wg show` |
+| DDNS Watcher | — | systemd `ddns-watch` | `sudo journalctl -u ddns-watch -n 5` |
+| Docker | — | systemd | `docker --version` |
+| fail2ban | — | systemd | `sudo systemctl status fail2ban` |
+| UFW | — | — | `sudo ufw status` |
 
-## Development Tools
+## OpenClaw Configuration
+
+- Config: ~/.openclaw/openclaw.json
+- Model: lmstudio/qwen/qwen3.5-9b via openai-completions API
+- Context: 32768 (OpenClaw needs minimum 16K for system prompt)
+- Gateway: port 18789, bind=lan (0.0.0.0), auth=token
+- Dashboard: http://192.168.8.50:18789/ (localhost) or SSH tunnel from remote
+- Note: Control UI from Mac/Windows needs SSH tunnel due to WebCrypto browser limitation
+- Workspace: ~/.openclaw/workspace/ (SOUL.md, AGENTS.md, HEARTBEAT.md — defaults, customize in Week 2)
+- Hooks enabled: session-memory, command-logger, boot-md
+
+## Development Tools (all machines)
 
 | Tool | Ubuntu | Mac | Windows |
 |------|:------:|:---:|:-------:|
-| Claude Code | ✅ CLI | ✅ CLI | ✅ CLI |
+| Claude Code | ✅ 2.1.72 | ✅ 2.1.71 | ✅ 2.1.73 |
 | Claude Desktop | ❌ N/A | ✅ | ✅ |
 | VS Code | ✅ | ✅ | ✅ |
 | Antigravity | ✅ | ✅ | ✅ |
 | GitHub Desktop | ❌ (CLI git) | ✅ | ✅ |
-| LM Studio | ✅ GUI | ✅ GUI (MLX) | ✅ GUI (CUDA) |
+| LM Studio | ✅ GUI (.deb, --no-sandbox) | ✅ GUI (MLX) | ✅ GUI (CUDA) |
+| GitNexus | ✅ Installed | Pull to get | Pull to get |
+
+## LM Studio Optimized Settings
+
+**Nitro (RTX 5050 8GB strict VRAM):**
+GPU Offload=All, Shared GPU=OFF, Limit dedicated=ON, Flash Attention=ON, Context=4096, Batch=512, CPU threads=6, Temp=0.7, Top K=20, Top P=0.95, Repeat Penalty=1.1
+
+**Ubuntu (RX 6600 XT 8GB, 32GB RAM spillover):**
+GPU Offload=All, Flash Attention=ON, Context=8192 (general) / 32768 (OpenClaw), Batch=512, CPU threads=4, Temp=0.7
+
+**Mac (M4 16GB unified, MLX engine):**
+Engine=MLX, Flash Attention=ON, Context=8192, Batch=512, CPU threads=Auto, Temp=0.7
 
 ## Key Patterns
 
 - ALL broker calls go through OpenAlgo REST API — never call broker APIs directly
-- OpenAlgo runs via gunicorn (not `python app.py`) for production stability
+- OpenAlgo runs via gunicorn+eventlet (not `python app.py`) — production-grade
+- OpenAlgo bound to 0.0.0.0:5000 — accessible via VPN from all machines
 - Use `placesmartorder` (position-aware) over `placeorder` for all execution
-- Strategies implement `BaseStrategy` abstract class
-- F&O lot sizes change periodically — always fetch dynamically
+- Option symbols follow NSE format: NIFTY28MAR26XXXXXCE
+- F&O lot sizes change periodically — always fetch dynamically via API
 - Market hours: 9:15 AM - 3:30 PM IST; pre-open: 9:00-9:08 AM
-- SESSION_EXPIRY_TIME=08:00 — auto-login at 8:30 AM via pyotp cron
+- SESSION_EXPIRY_TIME=08:00 in .env — auto-login at 8:30 AM via pyotp cron (Week 2)
+- First sandbox trade confirmed: NIFTY17MAR2623650CE, BUY, 65 qty, Order ID 26031228105022
 
 ## Critical Rules
 
-- NEVER commit .env files, API keys, TOTP secrets, or WireGuard private keys
+- NEVER commit .env files, API keys, TOTP secrets, WireGuard private keys, or DDNS credentials
 - NEVER modify OpenAlgo core — build extensions on top via API
-- Always handle TOTP timing edge case (wait if <5 seconds remaining)
+- Always handle TOTP timing edge case (wait if <5 seconds remaining in period)
 - Test all strategies in Analyze/Sandbox mode (₹1Cr virtual capital) before live
-- SEBI compliance: static IP, audit logs (5yr retention on 5TB HDD), 10 OPS limit, kill switches
+- SEBI compliance: static IP, audit logs (5yr on 5TB HDD), 10 OPS limit, kill switches
+- LM Studio server MUST be running before OpenClaw can respond
+- Load model with --context-length 32768 for OpenClaw: `lms load qwen/qwen3.5-9b --context-length 32768 --yes`
 
-## Bookmarked for later integration
+## Security
 
-- [autoresearch](https://github.com/karpathy/autoresearch) — autonomous strategy optimization overnight
-- [agency-agents](https://github.com/msitarzewski/agency-agents) — pre-built agent personalities for Claude Code/Antigravity/OpenClaw
-- [CLI-Anything](https://github.com/HKUDS/CLI-Anything) — auto-generate CLI for OpenAlgo codebase
-- [GitNexus](https://github.com/abhigyanpatwari/GitNexus) — codebase knowledge graph for Claude Code
+- UFW firewall: deny incoming, allow SSH/5000/9090/51820(udp)/8765, allow 10.10.10.0/24
+- fail2ban: SSH protection (max 3 retries, 1hr ban)
+- OpenClaw: token auth, LAN bind (VPN peers only)
+- WireGuard: encrypted tunnel for all remote access
+- No-IP DDNS credentials: ROTATE after setup (were exposed in setup chat)
 
-<!-- gitnexus:start -->
-# GitNexus — Code Intelligence
+## Agent Coordination Protocol
 
-This project is indexed by GitNexus as **KalamIQ** (10 symbols, 7 relationships, 0 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+1. `git pull` before starting any work
+2. Read `DEVLOG.md` — what changed recently
+3. Read this `CLAUDE.md` — project context
+4. Read `docs/OPERATIONS_GUIDE.md` — current tasks
+5. Do the work
+6. Append entry to `DEVLOG.md`
+7. `git commit` + `git push`
 
-> If any GitNexus tool warns the index is stale, run `npx gitnexus analyze` in terminal first.
+One agent per module at a time. Check DEVLOG for what others are doing.
 
-## Always Do
+## Bookmarked Repos (install in order)
 
-- **MUST run impact analysis before editing any symbol.** Before modifying a function, class, or method, run `gitnexus_impact({target: "symbolName", direction: "upstream"})` and report the blast radius (direct callers, affected processes, risk level) to the user.
-- **MUST run `gitnexus_detect_changes()` before committing** to verify your changes only affect expected symbols and execution flows.
-- **MUST warn the user** if impact analysis returns HIGH or CRITICAL risk before proceeding with edits.
-- When exploring unfamiliar code, use `gitnexus_query({query: "concept"})` to find execution flows instead of grepping. It returns process-grouped results ranked by relevance.
-- When you need full context on a specific symbol — callers, callees, which execution flows it participates in — use `gitnexus_context({name: "symbolName"})`.
-
-## When Debugging
-
-1. `gitnexus_query({query: "<error or symptom>"})` — find execution flows related to the issue
-2. `gitnexus_context({name: "<suspect function>"})` — see all callers, callees, and process participation
-3. `READ gitnexus://repo/KalamIQ/process/{processName}` — trace the full execution flow step by step
-4. For regressions: `gitnexus_detect_changes({scope: "compare", base_ref: "main"})` — see what your branch changed
-
-## When Refactoring
-
-- **Renaming**: MUST use `gitnexus_rename({symbol_name: "old", new_name: "new", dry_run: true})` first. Review the preview — graph edits are safe, text_search edits need manual review. Then run with `dry_run: false`.
-- **Extracting/Splitting**: MUST run `gitnexus_context({name: "target"})` to see all incoming/outgoing refs, then `gitnexus_impact({target: "target", direction: "upstream"})` to find all external callers before moving code.
-- After any refactor: run `gitnexus_detect_changes({scope: "all"})` to verify only expected files changed.
-
-## Never Do
-
-- NEVER edit a function, class, or method without first running `gitnexus_impact` on it.
-- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis.
-- NEVER rename symbols with find-and-replace — use `gitnexus_rename` which understands the call graph.
-- NEVER commit changes without running `gitnexus_detect_changes()` to check affected scope.
-
-## Tools Quick Reference
-
-| Tool | When to use | Command |
-|------|-------------|---------|
-| `query` | Find code by concept | `gitnexus_query({query: "auth validation"})` |
-| `context` | 360-degree view of one symbol | `gitnexus_context({name: "validateUser"})` |
-| `impact` | Blast radius before editing | `gitnexus_impact({target: "X", direction: "upstream"})` |
-| `detect_changes` | Pre-commit scope check | `gitnexus_detect_changes({scope: "staged"})` |
-| `rename` | Safe multi-file rename | `gitnexus_rename({symbol_name: "old", new_name: "new", dry_run: true})` |
-| `cypher` | Custom graph queries | `gitnexus_cypher({query: "MATCH ..."})` |
-
-## Impact Risk Levels
-
-| Depth | Meaning | Action |
-|-------|---------|--------|
-| d=1 | WILL BREAK — direct callers/importers | MUST update these |
-| d=2 | LIKELY AFFECTED — indirect deps | Should test |
-| d=3 | MAY NEED TESTING — transitive | Test if critical path |
-
-## Resources
-
-| Resource | Use for |
-|----------|---------|
-| `gitnexus://repo/KalamIQ/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/KalamIQ/clusters` | All functional areas |
-| `gitnexus://repo/KalamIQ/processes` | All execution flows |
-| `gitnexus://repo/KalamIQ/process/{name}` | Step-by-step execution trace |
-
-## Self-Check Before Finishing
-
-Before completing any code modification task, verify:
-1. `gitnexus_impact` was run for all modified symbols
-2. No HIGH/CRITICAL risk warnings were ignored
-3. `gitnexus_detect_changes()` confirms changes match expected scope
-4. All d=1 (WILL BREAK) dependents were updated
-
-## Keeping the Index Fresh
-
-After committing code changes, the GitNexus index becomes stale. Re-run analyze to update it:
-
-```bash
-npx gitnexus analyze
-```
-
-If the index previously included embeddings, preserve them by adding `--embeddings`:
-
-```bash
-npx gitnexus analyze --embeddings
-```
-
-To check whether embeddings exist, inspect `.gitnexus/meta.json` — the `stats.embeddings` field shows the count (0 means no embeddings). **Running analyze without `--embeddings` will delete any previously generated embeddings.**
-
-> Claude Code users: A PostToolUse hook handles this automatically after `git commit` and `git merge`.
-
-## CLI
-
-- Re-index: `npx gitnexus analyze`
-- Check freshness: `npx gitnexus status`
-- Generate docs: `npx gitnexus wiki`
-
-<!-- gitnexus:end -->
+| When | Repo | Purpose |
+|------|------|---------|
+| Week 2 | [openchart](https://github.com/marketcalls/openchart) | Free NSE intraday/EOD data (by OpenAlgo creator) |
+| Week 2 | [optionlab](https://github.com/rgaveiga/optionlab) | Options payoff + probability calculator |
+| Week 3 | [FinRL](https://github.com/AI4Finance-Foundation/FinRL) | RL framework for trading agents |
+| Week 3 | [agency-agents](https://github.com/msitarzewski/agency-agents) | Pre-built agent personalities for Claude Code/Antigravity/OpenClaw |
+| Week 7 | [CLI-Anything](https://github.com/HKUDS/CLI-Anything) | Auto-generate CLI for OpenAlgo codebase |
+| Week 7 | [TradingAgents](https://github.com/TradingAgents-AI/TradingAgents) | Multi-agent LLM trading framework blueprint |
+| Week 12 | [FinMem](https://github.com/pipiku915/FinMem-LLM-StockTrading) | LLM trading with layered memory |
+| Week 19 | [autoresearch](https://github.com/karpathy/autoresearch) | Autonomous overnight strategy optimization |
+| Reference | [awesome-systematic-trading](https://github.com/wangzhe3224/awesome-systematic-trading) | Master list of quant tools |
+| Reference | [awesome-quant](https://github.com/wilsonfreitas/awesome-quant) | Curated quant libraries |

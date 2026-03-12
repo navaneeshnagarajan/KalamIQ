@@ -1,0 +1,97 @@
+# KalamIQ Development Log
+
+**Every agent MUST read this before starting work and APPEND after completing work.**
+
+Format:
+```
+## YYYY-MM-DD HH:MM IST | Machine | Agent | Summary
+- What was done
+- What was changed
+- What's next
+```
+
+---
+
+## 2026-03-13 02:00 IST | All Machines | Claude.ai Chat | Week 1 Complete — Final State
+
+### Infrastructure (all verified working)
+- Ubuntu 24.04 Desktop on Custom PC (192.168.8.50, 32GB RAM, RX 6600 XT)
+- 5TB HDD mounted at /data (ext4, fstab, 4.3TB free)
+- ROCm 6.4 + RX 6600 XT (HSA_OVERRIDE_GFX_VERSION=10.3.0)
+- OpenAlgo v2 + Dhan Sandbox ₹1Cr (gunicorn+eventlet systemd, 0.0.0.0:5000)
+- OpenClaw 2026.3.8 gateway (systemd user service, port 18789, LAN bind, LM Studio backend)
+- LM Studio on all 3 machines with LM Link connected (E2E encrypted model sharing)
+- WireGuard VPN mesh (10.10.10.0/24, auto-connect on all devices)
+- Dual WAN: ACT 500Mbps primary, BSNL 200Mbps failover
+- DDNS: kalamiq.ddns.net (auto-updated every 10s from Ubuntu)
+- Cockpit web admin (port 9090)
+- Docker 27.5.1 installed on Ubuntu
+- fail2ban + UFW firewall configured
+- Claude Code + VS Code + Antigravity on all 3 machines
+- Claude Desktop on Mac + Windows
+- GitHub Desktop on Mac + Windows
+- GitNexus codebase intelligence installed
+- First sandbox trade placed: NIFTY17MAR2623650CE, BUY, 65 qty, Order ID 26031228105022
+
+### LLM Configuration
+- Ubuntu: LM Studio GUI, Qwen 3.5 9B Q4_K_M, 29.74 tk/s, port 1234
+- Nitro: LM Studio GUI, Qwen 3.5 9B Q4_K_M, 37.37 tk/s (dedicated GPU only, shared OFF)
+- Mac: LM Studio GUI, Qwen3 8B MLX 4-bit, 21.18 tk/s
+- Ollama COMPLETELY REMOVED from all machines
+- OpenClaw uses LM Studio via openai-completions API (NOT anthropic-messages — Qwen jinja bug)
+- OpenClaw context: 32768 (minimum 16K needed — system prompt is ~10K tokens)
+
+### Key Decisions Made
+- Gunicorn+eventlet for OpenAlgo (not python app.py — Werkzeug blocks in systemd)
+- OpenAlgo bound to 0.0.0.0:5000 (not 127.0.0.1 — allows VPN access)
+- OpenClaw bind=lan (not loopback — allows VPN access, but Control UI needs SSH tunnel)
+- LM Studio replaces Ollama everywhere (better GPU utilization, GUI, LM Link)
+- No WSL2 heavyweight setup — minimal install for Unsloth only (Week 19)
+- SESSION_EXPIRY_TIME=08:00 (not 3AM — pyotp auto-login at 8:30 AM)
+- ACT Fibernet as primary WAN (500Mbps > BSNL 200Mbps)
+- ER605 policy routing ensures server always uses ACT
+
+### Files in Repo
+- CLAUDE.md — project context (all agents read this)
+- README.md — GitHub readme
+- DEVLOG.md — this file (agent change log)
+- AGENTS.md — GitNexus codebase structure
+- .claude/skills/gitnexus/ — 6 codebase skills
+- docs/OPERATIONS_GUIDE.md — Week 2+ step-by-step tasks
+- docs/Kalamiq_Master_Blueprint.md — master architecture
+- docs/Autonomous_Indian_F_and_O_Platform__Enhancement_Blueprint.md — enhancements
+- docs/The_Definitive_Master_Blueprint_for_Autonomous_Indian_F_and_O_Trading.md — original research
+- docs/KalamIQ-machine-configs/CLAUDE_SERVER.md — Ubuntu config
+- docs/KalamIQ-machine-configs/CLAUDE_DEV.md — Windows config
+- docs/KalamIQ-machine-configs/CLAUDE_MAC.md — Mac config
+
+### Known Issues
+- OpenClaw Control UI needs SSH tunnel from Mac/Windows (WebCrypto browser security)
+- LM Studio must be running + model loaded (32K context) before OpenClaw responds
+- npm on Windows needs `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`
+- LM Studio .deb on Ubuntu needs --no-sandbox flag (space in /opt/LM Studio/ path)
+- No-IP DDNS credentials were exposed in setup chat — ROTATE THEM
+- Dhan static IPs (both WANs) — verify registration at web.dhan.co
+
+### Pending (NOT done — Week 2+)
+- TOTP auto-login script (pyotp cron at 8:30 AM)
+- Dhan expired options data download → Parquet → /data
+- openchart library install
+- First ThetaKine strategy backtest (ATM straddle)
+- Telegram bot for trade alerts
+- OpenClaw workspace customization (SOUL.md, AGENTS.md, HEARTBEAT.md)
+- agency-agents install on all machines
+- FinRL setup for RL position management
+- Backup cron to external SSD
+- NUT/UPS monitoring
+- SSH tunnel auto-start for Mac/Windows OpenClaw access
+- Kotak Neo broker setup (₹0 execution)
+- Upstox broker setup (backup)
+- AlgoMirror multi-broker routing
+
+### Next: Week 2
+1. TOTP auto-login (pyotp cron) — Ubuntu
+2. Install openchart library — Ubuntu
+3. Dhan expired options download → Parquet → /data — Ubuntu
+4. First ThetaKine strategy backtest (ATM straddle) — Any machine
+5. Telegram bot for trade alerts — Ubuntu

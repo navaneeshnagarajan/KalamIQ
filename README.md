@@ -6,7 +6,7 @@
 
 KalamIQ is a fully autonomous, institutional-grade algorithmic trading platform for Indian Futures & Options markets (NIFTY, BANKNIFTY, SENSEX, MCX). It combines manual scalping, automated strategy execution, AI-driven signals, and multi-broker routing into a unified system — all self-hosted on personal hardware for maximum privacy and SEBI compliance.
 
-## Four Modules
+## Modules
 
 | Module | Description |
 |--------|-------------|
@@ -28,26 +28,28 @@ KalamIQ
 ├── data/           ← DuckDB + Parquet (5yr expired options from Dhan)
 ├── alerts/         ← Telegram bot + monitoring daemons
 ├── infra/          ← Auto-login (pyotp), cron jobs, deployment scripts
-└── docs/           ← Blueprints + machine configs
+└── docs/           ← Blueprints + machine configs + operations guide
 ```
 
 ## Multi-Broker Setup
 
 | Broker | Role |
 |--------|------|
-| **Dhan** | Primary — data, backtesting, paper trading (5yr expired options API) |
+| **Dhan** | Primary — data, backtesting, paper trading (5yr expired options API, ₹1Cr sandbox) |
 | **Kotak Neo** | Execution — ₹0 brokerage on all API orders |
 | **Upstox** | Backup — contract-level expired options data |
 
 ## Infrastructure
 
-Three machines connected via WireGuard VPN, LM Studio LM Link for shared AI inference:
+Three machines connected via WireGuard VPN (10.10.10.0/24), LM Studio LM Link for shared AI inference:
 
-| Machine | GPU | Role |
-|---------|-----|------|
-| Custom PC (Ubuntu 24.04) | RX 6600 XT 8GB (ROCm) | 24/7 trading server |
-| Acer Nitro (Windows 11) | RTX 5050 8GB (CUDA) | ML training + development |
-| MacBook Air M4 (macOS) | M4 16GB (Metal/MLX) | Mobile dev + monitoring |
+| Machine | GPU | LLM | Role |
+|---------|-----|-----|------|
+| Custom PC (Ubuntu 24.04) | RX 6600 XT 8GB (ROCm) | Qwen 3.5 9B (29.7 tk/s) | 24/7 trading server |
+| Acer Nitro (Windows 11) | RTX 5050 8GB (CUDA 12.8) | Qwen 3.5 9B (37.4 tk/s) | ML training + dev |
+| MacBook Air M4 (macOS) | M4 16GB (Metal/MLX) | Qwen3 8B MLX (21.2 tk/s) | Mobile dev + monitoring |
+
+**Network:** Dual WAN (ACT 500Mbps primary + BSNL 200Mbps failover), TP-Link ER605, DDNS auto-failover (kalamiq.ddns.net).
 
 ## SEBI Compliance
 
@@ -56,7 +58,7 @@ Built for the April 2026 SEBI algo trading framework:
 - 10 OPS throttling with headroom
 - 5-year audit log retention (5TB HDD)
 - White-box algo registration via broker Algo IDs
-- Kill switch via Telegram command + Cockpit web UI
+- Kill switch via Telegram + Cockpit web UI
 - Daily session re-authentication via automated pyotp
 
 ## Tech Stack
@@ -64,25 +66,31 @@ Built for the April 2026 SEBI algo trading framework:
 **Backend:** Python 3.12, Flask (OpenAlgo), gunicorn + eventlet
 **Frontend:** React 19, Vite, TradingView Lightweight Charts v5
 **AI/ML:** LightGBM, Chronos-Bolt, Stable-Baselines3, LlamaIndex, ChromaDB
-**Inference:** Ollama (ROCm), LM Studio (CUDA/MLX), Qwen 3.5 9B / Qwen3 8B
-**Data:** DuckDB (Historify), Parquet, QuestDB, jugaad-data
-**Infra:** WireGuard VPN, Docker, systemd, Cockpit, No-IP DDNS
-**Dev Tools:** Claude Code, Claude Desktop, VS Code, Antigravity, GitHub Desktop
+**Inference:** LM Studio (ROCm/CUDA/MLX), Qwen 3.5 9B / Qwen3 8B, LM Link mesh
+**Agent:** OpenClaw 2026.3.8 (persistent memory, heartbeat, scheduled tasks)
+**Data:** DuckDB (Historify), Parquet, QuestDB, jugaad-data, openchart
+**Infra:** WireGuard VPN, Docker, systemd, Cockpit, No-IP DDNS, fail2ban, UFW
+**Dev:** Claude Code, Claude Desktop, VS Code, Antigravity, GitHub Desktop, GitNexus
 
 ## Status
 
 **Week 1 ✅ Complete** — All infrastructure operational:
-- Ubuntu server: OpenAlgo (gunicorn, Dhan Sandbox ₹1Cr), OpenClaw, Ollama, LM Studio, WireGuard, DDNS, Cockpit
-- All three machines: Claude Code, VS Code, Antigravity, LM Studio, WireGuard VPN
-- Dual WAN with automatic DDNS failover (kalamiq.ddns.net)
+- OpenAlgo running production-grade (gunicorn, Dhan Sandbox ₹1Cr, first trade placed)
+- OpenClaw gateway with LM Studio backend (Qwen 3.5 9B, 32K context)
+- WireGuard VPN mesh, dual WAN DDNS auto-failover
+- LM Studio on all 3 machines with LM Link
+- Claude Code + VS Code + Antigravity on all 3 machines
+- GitNexus codebase intelligence, fail2ban + UFW security
 
-**Week 2** — Data pipeline (Dhan expired options download) + first strategy backtest
+**Week 2** — Data pipeline (Dhan expired options) + TOTP auto-login + first strategy backtest
 
 ## Documentation
 
 - [Master Blueprint](docs/Kalamiq_Master_Blueprint.md) — complete system architecture
 - [Enhancement Blueprint](docs/Autonomous_Indian_F_and_O_Platform__Enhancement_Blueprint.md) — additional capabilities
+- [Operations Guide](docs/OPERATIONS_GUIDE.md) — Week 2+ step-by-step tasks
 - [Machine Configs](docs/KalamIQ-machine-configs/) — per-machine CLAUDE.md files
+- [Dev Log](DEVLOG.md) — agent change tracking
 
 ## License
 
