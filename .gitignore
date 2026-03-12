@@ -1,6 +1,6 @@
 # ═══════════════════════════════════════════════════════
 # KalamIQ .gitignore
-# Multi-OS: macOS (M4) + Windows 11 + Ubuntu Server 24.04
+# Multi-OS: macOS (M4) + Windows 11 + Ubuntu 24.04 Desktop
 # ═══════════════════════════════════════════════════════
 
 # ─── macOS ────────────────────────────────────────────
@@ -55,17 +55,16 @@ $RECYCLE.BIN/
 !.vscode/extensions.json
 *.code-workspace
 
-# JetBrains (if ever used)
+# JetBrains
 .idea/
 *.iml
 
-# Google Antigravity (VS Code fork — same structure)
+# Google Antigravity (VS Code fork)
 .antigravity/
 
 # Vim / Nano
 *.swp
 *.swo
-*~
 Session.vim
 .netrwhist
 
@@ -176,8 +175,6 @@ credentials/
 *_token*
 totp_secrets.json
 
-# ─── Machine-specific CLAUDE files ──────────────────
-
 # ─── Logs ────────────────────────────────────────────
 *.log
 logs/
@@ -195,4 +192,21 @@ audit_logs/
 *.backup
 *.bkp
 *~backup*
-.gitnexus
+
+# ─── LM Studio ──────────────────────────────────────
+.lmstudio/
+*.lmstudio-cache/
+
+# ─── OpenClaw ────────────────────────────────────────
+# Workspace files are machine-specific, not committed
+.openclaw/
+
+# ─── ChromaDB ────────────────────────────────────────
+chroma_data/
+trading_knowledge_db/
+
+# ─── GitNexus ────────────────────────────────────────
+# AGENTS.md and .claude/skills/ ARE committed (codebase intelligence)
+# But internal GitNexus data is not
+.gitnexus/
+gitnexus-data/
