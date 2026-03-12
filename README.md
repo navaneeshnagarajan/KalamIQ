@@ -1,110 +1,89 @@
 # KalamIQ (களம் + IQ)
 
-### The Intelligent Trading Arena
+**The Intelligent Trading Arena** — Autonomous + manual Indian F&O trading platform built on [OpenAlgo v2](https://github.com/marketcalls/openalgo).
 
-Institutional-grade autonomous + manual F&O trading platform for Indian markets.
-Built on [OpenAlgo v2](https://github.com/marketcalls/openalgo) · Powered by local AI via [Ollama](https://ollama.com) · Multi-broker routing via [AlgoMirror](https://github.com/marketcalls/algomirror)
+## What is KalamIQ?
 
----
+KalamIQ is a fully autonomous, institutional-grade algorithmic trading platform for Indian Futures & Options markets (NIFTY, BANKNIFTY, SENSEX, MCX). It combines manual scalping, automated strategy execution, AI-driven signals, and multi-broker routing into a unified system — all self-hosted on personal hardware for maximum privacy and SEBI compliance.
 
-## Modules
+## Four Modules
 
-| Module | Description | Stack |
-|--------|-------------|-------|
-| **Strilox** | Manual scalping terminal — 3-chart CE/Spot/PE layout, keyboard execution, option chain | React 19 · TradingView Lightweight Charts v5 · Tailwind |
-| **Zeptiq** | AI/ML engine — LLM analysis, signal generation, RAG knowledge base, RL position management | Ollama · LightGBM · Chronos · LlamaIndex · ChromaDB · FinRL |
-| **ThetaKine** | Autonomous strategy engine — straddle, strangle, ORB, regime detection, PDEL cycle | Python · OpenAlgo SDK · pyotp · VectorBT |
-| **Qarvest** | Screener & analytics — OI spurts, PCR alerts, IV rank, payoff diagrams, 3D IV surface | Python · Plotly · jugaad-data · OptionLab |
+| Module | Description |
+|--------|-------------|
+| **Strilox** | Manual scalping terminal — TradingView charts, keyboard trading, live option chain, CE/Spot/PE 3-chart layout |
+| **Zeptiq** | AI/ML engine — LightGBM signals, time-series forecasting, RAG pipelines, RL position management |
+| **ThetaKine** | Autonomous strategy engine — straddles, strangles, ORB scalping, regime detection, auto-adjustments |
+| **Qarvest** | Screener & analytics — Greeks, IV surface, OI spurts, payoff diagrams, portfolio risk |
 
 ## Architecture
 
 ```
-KalamIQ/
-├── strilox/               # 🎯 Manual scalping terminal (React, port 3000)
-├── zeptiq/                # 🧠 AI/ML engine (Python)
-├── thetakine/             # ⚡ Autonomous strategy engine (Python)
-├── qarvest/               # 🔍 Screener & analytics (Python)
-├── packages/
-│   ├── openalgo/          # OpenAlgo v2 core (Flask, port 5000) — upstream subtree
-│   ├── algomirror/        # Multi-account routing (Flask, port 8000) — upstream subtree
-│   └── openclaw/          # AI agent gateway (Node.js, port 18789)
-├── data/                  # Market data pipeline (Dhan API, DuckDB, Parquet)
-├── backtest/              # VectorBT + Backtrader engines
-├── alerts/                # Telegram bot, OI monitor, PCR alerts
-├── infra/                 # Docker, cron, auto-login, watchdog
-├── CLAUDE.md              # Project context for Claude Code
-└── docs/
-    └── Kalamiq_Master_Blueprint.md  # Complete 800+ line blueprint
+KalamIQ
+├── openalgo/       ← OpenAlgo v2 core (broker abstraction, 29 brokers)
+├── algomirror/     ← Multi-account routing (Dhan data → Kotak Neo execution)
+├── strilox/        ← React scalping terminal (Vite, TradingView Lightweight Charts)
+├── thetakine/      ← Python strategy engine (autonomous execution)
+├── qarvest/        ← Options analytics + screener
+├── zeptiq/         ← AI/ML pipeline (LightGBM, Chronos, RAG, FinRL)
+├── data/           ← DuckDB + Parquet (5yr expired options from Dhan)
+├── alerts/         ← Telegram bot + monitoring daemons
+├── infra/          ← Auto-login (pyotp), cron jobs, deployment scripts
+└── docs/           ← Blueprints + machine configs
 ```
 
-## Broker Configuration
+## Multi-Broker Setup
 
-| Role | Broker | Why |
-|------|--------|-----|
-| **Primary** (data + paper trading) | Dhan | 5-year expired options with IV+OI, richest WebSocket, sandbox |
-| **Execution** (₹0 brokerage) | Kotak Neo | Zero brokerage + zero platform fee on all API orders |
-| **Backup** (supplementary data) | Upstox | Contract-level expired options, mature v3 API |
+| Broker | Role |
+|--------|------|
+| **Dhan** | Primary — data, backtesting, paper trading (5yr expired options API) |
+| **Kotak Neo** | Execution — ₹0 brokerage on all API orders |
+| **Upstox** | Backup — contract-level expired options data |
 
-## Hardware
+## Infrastructure
 
-| Machine | Role | GPU | OS |
-|---------|------|-----|-----|
-| Custom PC (i3-9350KF, 32GB) | 24/7 trading server | RX 6600 XT 8GB (ROCm) | Ubuntu Server 24.04 LTS |
-| Acer Nitro (i5-13420H, 16GB) | Development + ML training | RTX 5050 8GB (CUDA) | Windows 11 + WSL2 Ubuntu |
-| MacBook Air M4 (16GB) | Mobile command + monitoring | Apple M4 (Metal) | macOS Sequoia |
+Three machines connected via WireGuard VPN, LM Studio LM Link for shared AI inference:
 
-## Quick Start
-
-```bash
-# Clone
-git clone https://github.com/navaneeshnagarajan/KalamIQ.git
-cd KalamIQ
-
-# Start OpenAlgo (configure .env first)
-cd packages/openalgo && python app.py
-
-# Start Strilox terminal
-cd strilox && npm install && npm run dev
-
-# Run a ThetaKine strategy (sandbox mode)
-cd thetakine && python run.py --strategy straddle_v1 --mode sandbox
-
-# Zeptiq: train signal model
-cd zeptiq && python lgbm_signal.py --train --data ../data/features.parquet
-
-# Qarvest: scan for OI spurts
-cd qarvest && python screener.py --scan oi_spurts --index NIFTY
-```
-
-## Key Features
-
-- **Fully autonomous F&O trading** — PDEL cycle (Perception → Decision → Execution → Learning)
-- **Manual scalping** — Strilox terminal with keyboard shortcuts and 3-chart sync
-- **Multi-broker routing** — AlgoMirror mirrors trades across Dhan + Kotak Neo + family accounts
-- **5-layer safety architecture** — order validation → strategy controls → portfolio risk → system watchdog → human override
-- **Local AI** — Ollama + Qwen3 8B on RX 6600 XT (zero cloud cost for runtime inference)
-- **Real expired options data** — 5 years of minute-level OHLCV + IV + OI from Dhan Rolling API
-- **SEBI compliant** — static IP, <10 OPS, daily session management, 5-year audit logs, kill switch
+| Machine | GPU | Role |
+|---------|-----|------|
+| Custom PC (Ubuntu 24.04) | RX 6600 XT 8GB (ROCm) | 24/7 trading server |
+| Acer Nitro (Windows 11) | RTX 5050 8GB (CUDA) | ML training + development |
+| MacBook Air M4 (macOS) | M4 16GB (Metal/MLX) | Mobile dev + monitoring |
 
 ## SEBI Compliance
 
-Designed for the April 1, 2026 regulatory deadline. Static IP via TP-Link ER605, daily automated broker login via pyotp at 8:30 AM IST, order rate throttled to 8/sec (below 10 OPS threshold), and 5-year audit log retention on 5TB HDD.
+Built for the April 2026 SEBI algo trading framework:
+- Static IP mandate (dual WAN with DDNS failover)
+- 10 OPS throttling with headroom
+- 5-year audit log retention (5TB HDD)
+- White-box algo registration via broker Algo IDs
+- Kill switch via Telegram command + Cockpit web UI
+- Daily session re-authentication via automated pyotp
 
-## Development
+## Tech Stack
 
-All three IDEs on all three machines: **VS Code** + **Google Antigravity** + **Claude Code**
+**Backend:** Python 3.12, Flask (OpenAlgo), gunicorn + eventlet
+**Frontend:** React 19, Vite, TradingView Lightweight Charts v5
+**AI/ML:** LightGBM, Chronos-Bolt, Stable-Baselines3, LlamaIndex, ChromaDB
+**Inference:** Ollama (ROCm), LM Studio (CUDA/MLX), Qwen 3.5 9B / Qwen3 8B
+**Data:** DuckDB (Historify), Parquet, QuestDB, jugaad-data
+**Infra:** WireGuard VPN, Docker, systemd, Cockpit, No-IP DDNS
+**Dev Tools:** Claude Code, Claude Desktop, VS Code, Antigravity, GitHub Desktop
 
-| AI Tool | Plan | Use |
-|---------|------|-----|
-| Claude Code | Claude Max | Terminal agent, strategy coding, refactoring |
-| Claude Desktop + MCP | Claude Max | Natural language trading via OpenAlgo MCP |
-| Antigravity IDE | Gemini Pro | 1M token codebase review, Manager View parallel agents |
-| Perplexity Pro | Perplexity Pro | Strategy research, API documentation analysis |
+## Status
+
+**Week 1 ✅ Complete** — All infrastructure operational:
+- Ubuntu server: OpenAlgo (gunicorn, Dhan Sandbox ₹1Cr), OpenClaw, Ollama, LM Studio, WireGuard, DDNS, Cockpit
+- All three machines: Claude Code, VS Code, Antigravity, LM Studio, WireGuard VPN
+- Dual WAN with automatic DDNS failover (kalamiq.ddns.net)
+
+**Week 2** — Data pipeline (Dhan expired options download) + first strategy backtest
+
+## Documentation
+
+- [Master Blueprint](docs/Kalamiq_Master_Blueprint.md) — complete system architecture
+- [Enhancement Blueprint](docs/Autonomous_Indian_F_and_O_Platform__Enhancement_Blueprint.md) — additional capabilities
+- [Machine Configs](docs/KalamIQ-machine-configs/) — per-machine CLAUDE.md files
 
 ## License
 
-Private repository. All rights reserved.
-
----
-
-*களம் (kalam) — Tamil for arena, battlefield. The market is the arena. IQ is the intelligence we bring to it.*
+AGPL-3.0 (inherited from OpenAlgo)

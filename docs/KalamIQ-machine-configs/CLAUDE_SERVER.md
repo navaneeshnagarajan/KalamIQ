@@ -1,137 +1,117 @@
-# Machine: Custom Build PC — 24/7 Trading Server
+# Machine: Custom PC — 24/7 Trading Server
 
-⚠️ LIVE TRADING SERVER — changes here affect real money. Extreme caution required.
-Static IP registered with Dhan and Kotak Neo for SEBI compliance.
+Ubuntu 24.04 Desktop · i3-9350KF · RX 6600 XT 8GB (ROCm) · 32GB RAM
+512GB NVMe SSD + 5TB HDD (/data) · 32" Monitor · ASRock H370M-HDV
+LAN IP: 192.168.8.50 · VPN IP: 10.10.10.1
+Power: 2kW UPS + 2×200Ah batteries (~9hr backup)
 
-## Hardware
-
-- CPU: Intel i3-9350KF (4C/4T, 4.0GHz, NO integrated GPU)
-- GPU: AMD Radeon RX 6600 XT 8GB (ROCm 6.4, gfx1032, HSA_OVERRIDE_GFX_VERSION=10.3.0)
-- RAM: 32GB DDR4
-- Storage: 512GB NVMe SSD (OS + apps) + 5TB HDD (/data) + 1TB external SSD (/backup)
-- Display: 32" monitor (XFCE on-demand, CLI default)
-- Network: Gigabit LAN → TP-Link ER605 (static IP WAN1) → Deco X60 mesh
-- Power: 2kW inverter + 2×200Ah batteries (~9 hours backup at 200W)
-- Motherboard: ASRock H370M-HDV (Thunderbolt capable)
-
-## OS: Ubuntu Server 24.04 LTS (HWE kernel)
-
-```bash
-# Default boot: multi-user CLI
-sudo systemctl set-default multi-user.target
-# Start GUI when needed: sudo systemctl start lightdm
-
-# ROCm override (critical for gfx1032)
-# In /etc/environment:
-HSA_OVERRIDE_GFX_VERSION=10.3.0
-ROCR_VISIBLE_DEVICES=0
-```
-
-## Services (all systemd managed)
-
-```bash
-# Core trading
-systemctl status openalgo-dhan          # OpenAlgo → Dhan (port 5000)
-systemctl status openalgo-kotak         # OpenAlgo → Kotak Neo (port 5001)
-systemctl status algomirror             # Multi-account router (port 8000)
-systemctl status openclaw               # AI agent gateway (port 18789)
-systemctl status ollama                 # LLM inference (port 11434)
-
-# Data + monitoring
-systemctl status openquest              # Real-time tick → QuestDB
-systemctl status nginx                  # Reverse proxy (port 80/443)
-systemctl status cockpit                # Web admin (port 9090)
-systemctl status uptime-kuma            # Monitoring (port 3001)
-systemctl status strilox    # Strilox scalper terminal (port 3000)
-
-# Daemons
-systemctl status telegram-alerts        # Trade + OI + PCR alerts
-systemctl status watchdog               # Independent safety monitor
-```
-
-## Cron Jobs
-
-```cron
-# Broker auto-login (pyotp, weekdays only)
-30 8 * * 1-5  /home/trader/infra/auto_login.py >> /var/log/trading/login.log 2>&1
-
-# Pre-market health check
-10 9 * * 1-5  /home/trader/infra/check_session.py >> /var/log/trading/health.log 2>&1
-
-# Post-market data archival
-00 16 * * 1-5 /home/trader/data/nightly_archive.sh >> /var/log/trading/archive.log 2>&1
-
-# NSE bhav copy download
-00 18 * * 1-5 python3 /home/trader/data/jugaad_fetcher.py --daily >> /var/log/trading/data.log 2>&1
-
-# Daily backup to external SSD
-00 22 * * *   rsync -az /data/ /backup/data/ --delete >> /var/log/trading/backup.log 2>&1
-
-# OpenClaw heartbeat runs every 30 min (configured in HEARTBEAT.md)
-```
+## LIVE TRADING SERVER — changes here affect real money
 
 ## Storage Layout
 
-```
-/               512GB SSD (OS + apps + Python envs + model weights)
-/data/          5TB HDD (mounted, ext4)
-  ├── historify.duckdb        # OpenAlgo Historify database
-  ├── options_history/        # Parquet: Dhan expired options (5yr)
-  ├── bhavcopies/             # NSE equity + F&O daily CSVs (11yr+)
-  ├── tick_archive/           # QuestDB exports (compressed)
-  ├── audit_logs/             # SEBI 5-year retention (logrotate + xz)
-  └── backtest_results/       # Strategy backtest outputs
-/backup/        1TB External SSD (mounted at boot, USB 3.2 10Gbps)
-  └── data/                   # rsync mirror of /data/
-```
+- `/` (512GB NVMe) — OS, OpenAlgo, OpenClaw, applications, Python envs
+- `/data` (5TB HDD, ext4, fstab) — historical data, Parquet, bhavcopies, audit logs, backups, models
 
-## Ollama Models (RX 6600 XT, 8GB VRAM)
-
-```bash
-# Always-on inference model
-ollama pull qwen3:8b-q4_K_M           # ~6.5GB VRAM, primary analyst
-ollama pull nomic-embed-text            # ~300MB, RAG embeddings (CPU)
-
-# On-demand (swap in when needed)
-ollama pull qwen3:4b-q4_K_M           # ~3.5GB, fast mode
-ollama pull qwen2.5-coder:7b-q4_K_M   # ~6GB, code generation
-ollama pull phi4-mini:3.8b-q4_K_M     # ~4GB, math-focused (Greeks calc)
-```
-
-## WireGuard VPN (server)
+## Running Services (all auto-start)
 
 ```
-# /etc/wireguard/wg0.conf
+systemctl status openalgo      # gunicorn+eventlet on 127.0.0.1:5000
+systemctl status openclaw      # port 18789 (loopback, token auth)
+systemctl status ollama        # port 11434 (ROCm, HSA_OVERRIDE_GFX_VERSION=10.3.0)
+systemctl status wg-quick@wg0  # WireGuard server, port 51820
+systemctl status ddns-watch    # DDNS updater (kalamiq.ddns.net via api.ipify.org)
+```
+
+LM Studio GUI — manual launch, Qwen 3.5 9B Q4_K_M, port 1234
+
+## ROCm
+
+```
+HSA_OVERRIDE_GFX_VERSION=10.3.0  # in /etc/environment
+```
+ROCm 6.4 via AMD apt repo. Ollama auto-detects GPU.
+
+## OpenAlgo
+
+- Install: ~/openalgo (cloned from marketcalls/openalgo)
+- Venv: ~/openalgo/.venv
+- Service: gunicorn --worker-class eventlet -w 1 --bind 127.0.0.1:5000
+- Broker: Dhan (Sandbox/Analyzer mode, ₹1Cr virtual)
+- API Key: Settings → API Key in web UI
+- .env: ~/openalgo/.env (BROKER=dhan, SESSION_EXPIRY_TIME=08:00)
+- Logs: sudo journalctl -u openalgo -f
+
+## OpenClaw
+
+- Config: ~/.openclaw/openclaw.json
+- Model: ollama/qwen3:8b (primary), anthropic/claude-opus-4-6
+- Gateway token: auth.token in config
+- Workspace: ~/.openclaw/workspace (AGENTS.md, SOUL.md, MEMORY.md, HEARTBEAT.md)
+- Security: loopback bind, fs.workspaceOnly=true, exec.ask=always
+
+## WireGuard Server
+
+```
 [Interface]
 Address = 10.10.10.1/24
 ListenPort = 51820
-PrivateKey = <server_private_key>
 
-[Peer]  # Acer Nitro Laptop
-PublicKey = <laptop_public_key>
-AllowedIPs = 10.10.10.2/32
-
-[Peer]  # MacBook Air M4
-PublicKey = <macbook_public_key>
-AllowedIPs = 10.10.10.3/32
+Peers:
+  10.10.10.2/32 — Acer Nitro (Windows)
+  10.10.10.3/32 — MacBook Air M4
 ```
+
+Port 51820 UDP forwarded on ER605 (both WAN + WAN/LAN1).
+
+## DDNS
+
+- Hostname: kalamiq.ddns.net
+- Updater: /usr/local/bin/ddns-watch.sh (checks every 10s via api.ipify.org)
+- Service: systemctl status ddns-watch
+- Credentials: No-IP DDNS Key (in script, rotate periodically)
 
 ## Network
 
-- ER605 WAN1: Static IP (SEBI compliance) → port forward UDP 51820 → server
-- ER605 WAN2: Secondary ISP (failover)
-- VLAN 10 (192.168.10.0/24): Trading server isolated from home network
-- OpenAlgo: NEVER exposed to public internet — access via WireGuard only
+- WAN1 (ACT): 106.51.153.65 — primary, 500Mbps
+- WAN2 (BSNL): 117.221.66.155 — failover, 200Mbps
+- Router: TP-Link ER605 (dual WAN, failover mode)
+- Both IPs registered in Dhan Static IP settings
 
-## BIOS Configuration
+## Web UIs (browser bookmarks)
 
-- ASRock H370M-HDV → Advanced → ACPI → Restore on AC/Power Loss: **Power On**
-- This ensures auto-restart after power outage when UPS battery depletes
+```
+OpenAlgo     → http://127.0.0.1:5000
+Cockpit      → http://127.0.0.1:9090
+OpenClaw     → http://127.0.0.1:18789
+LM Studio    → localhost:1234 (API)
+Dhan Web     → https://web.dhan.co
+```
 
-## NEVER Do On This Machine
+## Installed Software
 
-- Run pytest against live broker (use Sandbox mode)
-- Restart OpenAlgo during market hours (9:15–3:30) without stopping strategies
-- Install untested pip packages in the production virtualenv
-- Expose ports directly to WAN (everything through nginx + VPN)
-- Deploy strategy code that hasn't been validated in sandbox for 5+ trading days
+- Python 3.12.3, Node.js 22.22.1, Docker + docker-compose
+- Claude Code, VS Code, Antigravity
+- Ollama 0.17.7 (Qwen3 8B, Qwen 3.5 9B)
+- LM Studio (Qwen 3.5 9B Q4_K_M)
+- Cockpit (port 9090), btop, tmux, jq
+
+## Key Files
+
+```
+~/openalgo/.env                    # Broker credentials (NEVER commit)
+~/openalgo/db/                     # SQLite + DuckDB databases
+~/.openclaw/openclaw.json          # OpenClaw config
+~/.openclaw/workspace/             # Agent workspace files
+/etc/wireguard/wg0.conf            # WireGuard server config
+/usr/local/bin/ddns-watch.sh       # DDNS updater script
+/etc/systemd/system/openalgo.service
+/etc/systemd/system/ddns-watch.service
+```
+
+## NEVER do on this machine
+
+- Run untested strategies against live broker
+- Restart OpenAlgo during market hours (9:15-3:30) without stopping strategies first
+- Modify .env without restarting: sudo systemctl restart openalgo
+- Expose ports 5000/18789 directly to internet — VPN only
+- Commit WireGuard private keys or DDNS credentials

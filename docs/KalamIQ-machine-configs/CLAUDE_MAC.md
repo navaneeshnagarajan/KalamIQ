@@ -1,150 +1,89 @@
-# Machine: MacBook Air M4 15" — Mobile Command + Code Review
+# Machine: MacBook Air M4 15" — Mobile Development + Monitoring
 
-Mobile development, monitoring, AI-assisted trading via Claude Desktop + MCP,
-and secondary Ollama inference node for redundancy.
+macOS · Apple M4 · 16GB Unified Memory (Metal/MLX) · 256GB SSD
+VPN IP: 10.10.10.3
 
-## Hardware
+## Primary Role: Mobile dev, code review, remote monitoring, travel access
+## No live trading from this machine — use Ubuntu server via VPN
 
-- SoC: Apple M4 (10-core CPU, 10-core GPU, 16-core Neural Engine)
-- RAM: 16GB unified memory (shared CPU/GPU, 120 GB/s bandwidth)
-- Storage: 256GB SSD (lean storage — keep large data on server)
-- Display: 15.3" Liquid Retina
-- Network: WiFi 6E via Deco X60 mesh
-- Power: ~10-15W typical, 18-20hr battery
+## Installed Software
 
-## OS: macOS Sequoia (latest)
+- Python 3.12 (Homebrew: /opt/homebrew/opt/python@3.12/libexec/bin)
+- Node.js 22 (Homebrew: /opt/homebrew/opt/node@22/bin — added to PATH)
+- LM Studio (lmstudio.ai) — Qwen3 8B MLX 4-bit, Metal GPU
+- Claude Desktop (claude.ai/download)
+- Claude Code (npm -g)
+- VS Code, Antigravity, GitHub Desktop
+- WireGuard (App Store) — wg-kalamiq tunnel, connect on demand (WiFi + Ethernet)
+- tmux, btop, git, wireguard-tools (Homebrew)
 
-## Setup
+## Python Environment
 
 ```bash
-# Homebrew
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
-# Core tools
-brew install python@3.12 node@22 rust git wireguard-tools tmux btop
-brew install --cask visual-studio-code docker orbstack
-
-# Claude Code CLI
-npm install -g @anthropic-ai/claude-code
-
-# Ollama (native, uses Metal backend — NOT Docker)
-brew install ollama
-# Start as background service:
-brew services start ollama
-
-# Google Antigravity IDE — download from antigravity-ide.com
-# VS Code — already installed via brew
-
-# Python packages
-pip3 install openalgo jugaad-data vectorbt lightgbm pyotp chromadb
+# Virtual environment for trading packages (Homebrew blocks system-wide installs)
+source ~/kalamiq-env/bin/activate  # auto-activated via .zshrc
+# Packages: openalgo, jugaad-data, vectorbt, lightgbm, pyotp, chromadb
 ```
 
-## Six Roles
+## PATH additions (~/.zshrc)
 
-### 1. Claude Desktop + OpenAlgo MCP (highest value)
-Natural language trading from anywhere. Configure MCP server:
-```json
-// ~/Library/Application Support/Claude/claude_desktop_config.json
-{
-  "mcpServers": {
-    "openalgo": {
-      "command": "python",
-      "args": ["-m", "openalgo_mcp"],
-      "env": {
-        "OPENALGO_HOST": "http://10.10.10.1:5000",
-        "OPENALGO_API_KEY": "<from-env>"
-      }
-    }
-  }
-}
-```
-Usage: "Buy 2 lots NIFTY 25000 CE for intraday" → MCP → OpenAlgo → Broker
-
-### 2. Monitoring Dashboard
 ```bash
-# SSH tunnel to trading server services
-ssh -N -L 9090:localhost:9090 -L 3001:localhost:3001 -L 5000:localhost:5000 trader@10.10.10.1 &
-
-# Access:
-# Cockpit: http://localhost:9090
-# Uptime Kuma: http://localhost:3001
-# OpenAlgo: http://localhost:5000
-# Strilox Terminal: http://localhost:3000
-
-# Prevent display sleep for always-on monitoring:
-caffeinate -d &
+export PATH="/opt/homebrew/opt/python@3.12/libexec/bin:$PATH"
+export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
+source ~/kalamiq-env/bin/activate
 ```
 
-### 3. Secondary Ollama Inference
-```bash
-# Make Ollama network-accessible (for failover from server)
-OLLAMA_HOST=0.0.0.0:11434 OLLAMA_KEEP_ALIVE=24h ollama serve
-
-# Models (M4 with 16GB runs 8B models at ~30 tok/s)
-ollama pull qwen3:8b-q4_K_M    # ~6.5GB, leaves headroom
-ollama pull qwen3:4b-q4_K_M    # ~3.5GB, fast mode
-
-# 14B models are possible but tight:
-# ollama pull qwen2.5:14b-q4_K_M  # ~10-11GB, minimal headroom
-```
-
-### 4. Redundant OpenClaw Alert Dispatch
-```bash
-# Install OpenClaw as launchd daemon
-npm install -g openclaw@latest
-openclaw onboard --install-daemon
-
-# If server's alert system fails, MacBook takes over Telegram notifications
-# Configure HEARTBEAT.md to monitor server health via /api/v1/ping
-```
-
-### 5. Development Workstation
-```bash
-# Claude Code for code review and refactoring
-cd ~/kalamiq && claude
-
-# VS Code Remote SSH to trading server
-# Host: 10.10.10.1, User: trader
-
-# VectorBT backtesting runs well on M4:
-python backtest/vectorbt_runner.py --strategy straddle --quick
-```
-
-### 6. Secure Remote Access (Travel)
-```bash
-# WireGuard VPN — full access to trading infrastructure from anywhere
-sudo wg-quick up wg0
-
-# Then access all services via VPN IP 10.10.10.1
-```
-
-## WireGuard VPN (client)
+## LM Studio Settings (optimized for M4 16GB)
 
 ```
-# /etc/wireguard/wg0.conf
-[Interface]
-Address = 10.10.10.3/24
-PrivateKey = <macbook_private_key>
-DNS = 1.1.1.1
-
-[Peer]
-PublicKey = <server_public_key>
-Endpoint = <server_static_ip>:51820
-AllowedIPs = 10.10.10.0/24
-PersistentKeepalive = 25
+Engine:            MLX (20-30% faster than llama.cpp on Apple Silicon)
+Flash Attention:   ON
+Context Length:    8192 (5GB model + ~2GB KV = ~7GB, leaves 9GB for macOS)
+Batch Size:        512
+CPU Threads:       Auto (let MLX handle it)
+Temperature:       0.7
+Top K:             20
+Top P:             0.95
+Repeat Penalty:    1.1
 ```
 
-## Storage Constraint
+Speed: 21.18 tk/s. For heavier models, use Ubuntu via LM Link.
 
-256GB SSD is tight. Keep lean:
-- 2-3 Ollama models max (~15GB)
-- No historical data locally (stream from server)
-- Use external Thunderbolt SSD for any large datasets
-- Docker images: prune regularly (`docker system prune -af`)
+## WireGuard
 
-## AI Subscriptions Used Here
+```
+Endpoint: kalamiq.ddns.net:51820
+Address: 10.10.10.3/24
+Connect on demand: ON (any WiFi, Ethernet)
+```
 
-- **Claude Max**: Claude Desktop + MCP for trading, Claude Code for development
-- **Claude Cowork**: Multi-step file management and analysis tasks
-- **Gemini Pro**: Antigravity IDE for large codebase review (1M token context)
-- **Perplexity Pro**: Quick research during trading hours
+Access Ubuntu services via VPN:
+- OpenAlgo: http://10.10.10.1:5000
+- Cockpit: http://10.10.10.1:9090
+- OpenClaw: http://10.10.10.1:18789
+
+## KalamIQ
+
+Cloned via GitHub Desktop to: ~/Documents/GitHub/KalamIQ/
+CLAUDE.md: ~/.claude/CLAUDE.md (copied from docs/KalamIQ-machine-configs/CLAUDE_MAC.md)
+
+## 256GB SSD — keep lean
+
+- Don't hoard LM Studio models — keep 1-2 max locally
+- Use LM Link for accessing Ubuntu's larger model library
+- Historical data stays on Ubuntu server (5TB HDD)
+- Development repos only — no large datasets
+
+## LM Link
+
+Signed into LM Studio with same account as all machines.
+Can access Ubuntu's RX 6600 XT models remotely.
+Can access Nitro's RTX 5050 models remotely.
+
+## Development Workflow
+
+1. Code in VS Code or Antigravity
+2. Claude Desktop for MCP + Cowork file management
+3. Claude Code for terminal-based agentic development
+4. Test via OpenAlgo Sandbox on Ubuntu (API calls over VPN)
+5. Git commit via GitHub Desktop → push to main
