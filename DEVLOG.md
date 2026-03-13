@@ -130,3 +130,25 @@ crontab -e
 - Deploy + test on Ubuntu with sandbox credentials
 - Build infra/check_session.py (health check at 9:10 AM)
 - Task 2: data/dhan_downloader.py
+
+---
+
+## 2026-03-13 11:55 IST | Acer Nitro (Windows) | Antigravity | Week 2 Task 2 — data/dhan_downloader.py
+
+### Created: data/dhan_downloader.py
+- Dhan API to fetch rolling options (POST /v2/charts/rollingoption)
+- Implemented rate limiting structure (100K requests/day loop checking)
+- Saves 5-year data into Pandas and writes to Hive-partitioned Parquet files
+- Uses pyarrow and ZSTD compression for DuckDB compatibility
+- Features checkpoints save mechanism to pause/resume interrupted downloads
+
+### Deploy on Ubuntu
+```bash
+cd ~/KalamIQ && git pull
+source ~/openalgo/.venv/bin/activate
+python3 data/dhan_downloader.py --output /data/options_history/
+```
+
+### What's next
+- Install required openchart and optionlab libraries
+- Begin first ThetaKine strategy backtest (ATM straddle)
