@@ -10,7 +10,9 @@ Modes:  live (OpenAlgo API) or backtest (Dhan Parquet DataFrame)
 import logging
 import math
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import datetime
+from datetime import time as dt_time
+from datetime import timedelta
 
 import numpy as np
 import pandas as pd
@@ -51,8 +53,8 @@ class StraddleV1(BaseStrategy):
                 product_type="MIS",
                 lot_size=75,
                 max_rolls=3,
-                entry_time=time(10, 0),
-                exit_time=time(15, 15),
+                entry_time=dt_time(10, 0),
+                exit_time=dt_time(15, 15),
             )
         super().__init__(config)
         self._state = _LiveState()

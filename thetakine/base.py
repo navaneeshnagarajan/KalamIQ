@@ -8,7 +8,10 @@ Supports both live trading (via OpenAlgo API) and backtesting on historical Parq
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
+import time
+from datetime import date, datetime
+from datetime import time as dt_time
+from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -28,18 +31,18 @@ def _nse_holidays(year: int) -> set[date]:
     try:
         from jugaad_data.nse import NSELive
         nse = NSELive()
-        holidays_raw = nse.holidays()
-        if isinstance(holidays_raw, list):
-            dates = set()
-            for h in holidays_raw:
-                try:
-                    d = pd.to_datetime(h.get("tradingDate", h.get("date", ""))).date()
-                    if d.year == year:
-                        dates.add(d)
-                except Exception:
-                    continue
-            return dates
-        return set()
+        holidays_raw = nse.holiday_list()
+        # API returns a dict with keys like "CM", "FO", etc.
+        cm_holidays = holidays_raw.get("CM", []) if isinstance(holidays_raw, dict) else holidays_raw
+        dates = set()
+        for h in cm_holidays:
+            try:
+                d = pd.to_datetime(h.get("tradingDate", h.get("date", ""))).date()
+                if d.year == year:
+                    dates.add(d)
+            except Exception:
+                continue
+        return dates
     except Exception as e:
         logger.warning("Could not fetch NSE holidays via jugaad-data: %s — assuming none", e)
         return set()
@@ -69,8 +72,8 @@ class StrategyConfig:
     product_type: str = "MIS"
     lot_size: int = 75
     max_rolls: int = 3
-    entry_time: time = time(10, 0)   # 10:00 AM IST
-    exit_time: time = time(15, 15)   # 3:15 PM IST
+    entry_time: dt_time = dt_time(10, 0)   # 10:00 AM IST
+    exit_time: dt_time = dt_time(15, 15)   # 3:15 PM IST
     risk: RiskParams = field(default_factory=RiskParams)
 
     # OpenAlgo connection (live mode only)
@@ -265,8 +268,7 @@ class BaseStrategy(ABC):
                     spot = self.get_spot_price()
                     self.adjust(now, spot, None)
 
-                import time as _time
-                _time.sleep(poll_interval_sec)
+                time.sleep(poll_interval_sec)
 
         except KeyboardInterrupt:
             logger.warning("Interrupted — closing all positions.")

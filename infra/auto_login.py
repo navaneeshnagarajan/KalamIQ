@@ -71,7 +71,7 @@ def is_trading_day(today: date | None = None) -> bool:
     try:
         from jugaad_data.nse import NSELive
         nse = NSELive()
-        holidays_raw = nse.holidays()
+        holidays_raw = nse.holiday_list()
         # holidays_raw is a dict with "CM" (capital market) key
         cm_holidays = holidays_raw.get("CM", [])
         holiday_dates = set()
@@ -161,7 +161,6 @@ def update_openalgo_env(client_id: str, access_token: str) -> None:
     for i, line in enumerate(lines):
         stripped = line.strip()
         if stripped.startswith("BROKER_API_KEY"):
-            old_line = line
             lines[i] = new_value
             updated = True
             log.info("Updated BROKER_API_KEY in %s", env_path)

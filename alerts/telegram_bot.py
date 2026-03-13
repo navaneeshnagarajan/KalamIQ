@@ -15,7 +15,10 @@ HOST = os.getenv("OPENALGO_HOST", "http://10.10.10.1:5000").rstrip('/')
 API_BASE_URL = f"{HOST}/api/v1"
 
 IST = ZoneInfo("Asia/Kolkata")
+ALLOWED_CHAT_IDS = os.getenv("TELEGRAM_ALLOWED_CHAT_IDS", "").split(",")
+ALLOWED_CHAT_IDS = {int(x.strip()) for x in ALLOWED_CHAT_IDS if x.strip()}
 seen_trade_ids = set()
+_initial_load_done = False
 
 async def oa_post(endpoint: str, payload: dict = None) -> dict:
     if payload is None:
@@ -84,6 +87,10 @@ async def orders_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(msg, parse_mode='Markdown')
 
 async def killswitch_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if ALLOWED_CHAT_IDS and update.message.chat_id not in ALLOWED_CHAT_IDS:
+        await update.message.reply_text("Unauthorized. Your chat ID is not allowed to use killswitch.")
+        logger.warning("Unauthorized killswitch attempt from chat_id=%s", update.message.chat_id)
+        return
     await update.message.reply_text("🛑 *KILLSWITCH ACTIVATED*\nCancelling all orders...", parse_mode='Markdown')
     res_cancel = await oa_post("cancelallorder")
     await update.message.reply_text(f"Cancel All Orders Result:\n```json\n{res_cancel}\n```", parse_mode='Markdown')
@@ -130,14 +137,17 @@ async def poll_trades(context: ContextTypes.DEFAULT_TYPE):
     if not trades:
         return
         
+    global _initial_load_done
     new_trades = []
     for t in trades:
         t_id = t.get("trade_id", t.get("order_id", str(t)))
         if t_id and t_id not in seen_trade_ids:
             seen_trade_ids.add(t_id)
-            # Only notify if we already populated the set initially (don't send all trades on startup)
-            if len(seen_trade_ids) > 1:
+            # Only notify after the initial load is complete (don't spam on startup)
+            if _initial_load_done:
                 new_trades.append(t)
+    if not _initial_load_done:
+        _initial_load_done = True
             
     if new_trades and context.job.chat_id:
         for nt in new_trades:
