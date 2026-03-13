@@ -11,29 +11,31 @@ Multi-broker routing via AlgoMirror.
 ## Development Workflow
 
 ```
-Windows (Acer Nitro) ──→ PRIMARY DEVELOPMENT
+Windows (Acer Nitro) ──→ DEVELOPER
     │                     Claude Code + VS Code + Antigravity
-    │                     Write all code here
+    │                     Write all new code here
     │
     ├─ git push ─────────→ GitHub (KalamIQ repo)
     │
-Mac (MacBook M4) ────→ SECONDARY DEV + TRAVEL
-    │                     Test, review, small fixes
+Mac (MacBook M4) ────→ TESTER + DEVELOPER
+    │                     git pull → test → review → fix → small dev
     │                     Claude Code + VS Code + Antigravity
+    │                     Must pass tests here BEFORE deploying to Ubuntu
     │
-    ├─ git push ─────────→ GitHub
+    ├─ git push ─────────→ GitHub (tested + approved)
     │
-Ubuntu (Custom PC) ──→ DEPLOYMENT + PRODUCTION ONLY
-                          git pull → deploy → monitor → fix live issues
-                          Claude Code + VS Code + Antigravity for debugging only
+Ubuntu (Custom PC) ──→ LIVE SERVER + DEBUG
+                          git pull (only after Mac testing passes)
+                          Deploy → monitor → debug live issues only
                           ALL live trading happens here (SEBI static IP)
 ```
 
 **Rules:**
-- Develop on Windows/Mac → push to GitHub → pull on Ubuntu to deploy
-- Ubuntu is NOT a development machine — it runs production services
-- Only use Claude Code/Antigravity on Ubuntu for debugging live issues
+- Nitro develops → pushes → Mac tests → pushes fixes → Ubuntu deploys
+- NEVER pull untested code on Ubuntu — Mac must verify first
+- Ubuntu is for debugging live issues only, not new development
 - All broker orders originate from Ubuntu only (SEBI compliance)
+- Test against Ubuntu's OpenAlgo Sandbox via VPN (http://10.10.10.1:5000) from any machine
 
 ## Architecture
 
@@ -99,9 +101,9 @@ KalamIQ/
 
 | Machine | IP | OS | GPU | LLM | Role |
 |---------|-----|-----|-----|-----|------|
-| Acer Nitro | VPN 10.10.10.2 | Windows 11 | RTX 5050 8GB (CUDA 12.8) | LM Studio (GGUF, 37.37 tk/s) | **PRIMARY DEV** |
-| MacBook M4 | VPN 10.10.10.3 | macOS 26.3.1 | M4 16GB (Metal/MLX) | LM Studio (MLX, 21.18 tk/s) | Secondary dev + travel |
-| Custom PC | 192.168.8.50 / VPN 10.10.10.1 | Ubuntu 24.04 | RX 6600 XT 8GB (ROCm) | LM Studio (GGUF, 29.74 tk/s) | **DEPLOY + PRODUCTION** |
+| Acer Nitro | VPN 10.10.10.2 | Windows 11 | RTX 5050 8GB (CUDA 12.8) | LM Studio (GGUF, 37.37 tk/s) | **Developer** |
+| MacBook M4 | VPN 10.10.10.3 | macOS 26.3.1 | M4 16GB (Metal/MLX) | LM Studio (MLX, 21.18 tk/s) | **Tester + Developer** |
+| Custom PC | 192.168.8.50 / VPN 10.10.10.1 | Ubuntu 24.04 | RX 6600 XT 8GB (ROCm) | LM Studio (GGUF, 29.74 tk/s) | **Live server + Debug** |
 
 ## Network
 
@@ -180,9 +182,23 @@ OpenClaw:            SSH tunnel needed (ssh -N -L 18789:127.0.0.1:18789 navanees
 2. Read `DEVLOG.md` — what changed recently
 3. Read this `CLAUDE.md` + `AGENTS.md`
 4. Do the work
-5. Append to `DEVLOG.md`
+5. Append to `DEVLOG.md` (see format below)
 6. `git commit` + `git push`
-7. On Ubuntu: `cd ~/KalamIQ && git pull` to deploy
+
+**DEVLOG format — agents MUST identify themselves:**
+```
+## YYYY-MM-DD HH:MM IST | Machine | Agent Name | Summary
+```
+Agent Name examples:
+- `Claude Code` — Claude Code CLI or VS Code extension
+- `Antigravity/AgentName` — Antigravity with specific agent name from Manager View
+- `Claude.ai Chat` — this chat interface
+- `Manual` — human direct edit
+
+**Deploy flow:**
+1. Nitro develops → pushes
+2. Mac pulls → tests → pushes fixes if any
+3. Only after Mac confirms: Ubuntu `cd ~/KalamIQ && git pull` to deploy
 
 ## Bookmarked Repos
 

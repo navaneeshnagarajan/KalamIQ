@@ -143,17 +143,36 @@ All requests require `{"apikey": "YOUR_OPENALGO_API_KEY"}` in the body.
 - Strategy names: lowercase with underscores (straddle_v1, orb_scalp)
 - Module names: strilox, zeptiq, thetakine, qarvest (capitalize only in docs)
 
+## DEVLOG Convention
+
+Agents MUST identify themselves in DEVLOG entries:
+```
+## YYYY-MM-DD HH:MM IST | Machine | AgentName | Summary
+```
+- Machine: `Nitro`, `Mac`, `Ubuntu`
+- AgentName: `Claude Code`, `Antigravity/AgentName`, `Claude.ai Chat`, `Manual`
+
+## Machine Roles
+
+| Machine | Role | Does | Does NOT |
+|---------|------|------|----------|
+| Nitro (Windows) | Developer | Write all new code | Deploy to production |
+| Mac (macOS) | Tester + Developer | Test, review, fix, develop | Deploy untested code |
+| Ubuntu | Live server + Debug | Deploy tested code, run production | New development |
+
+**Flow:** Nitro develops → pushes → Mac tests → pushes fixes → Ubuntu deploys
+
 ## Build Status
 
 | Module | Status | When |
 |--------|--------|------|
 | openalgo | ✅ Running (upstream, unmodified) | Week 1 |
-| infra/auto_login | ❌ Not built | Week 2 |
-| data/dhan_downloader | ❌ Not built | Week 2 |
-| thetakine/base | ✅ Built | Week 2 |
-| thetakine/straddle_v1 | ✅ Built | Week 2 |
-| alerts/telegram_bot | ❌ Not built | Week 2-3 |
+| infra/auto_login | ✅ Built (needs testing on Mac, deploy on Ubuntu) | Week 2 |
+| data/dhan_downloader | ✅ Built (needs testing on Mac, deploy on Ubuntu) | Week 2 |
+| thetakine/base + straddle_v1 | ✅ Built (needs testing on Mac) | Week 2 |
+| alerts/telegram_bot | ✅ Built (needs testing on Mac, deploy on Ubuntu) | Week 2 |
 | qarvest/screener | ❌ Not built | Week 3 |
+| zeptiq/features | ❌ Not built | Week 10 |
 | zeptiq/lgbm_signal | ❌ Not built | Week 10 |
 | strilox/ | ❌ Not built | Week 7-9 |
 | algomirror/ | ❌ Not built | Week 16 |

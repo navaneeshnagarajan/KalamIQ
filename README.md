@@ -45,11 +45,11 @@ Three machines connected via WireGuard VPN (10.10.10.0/24), LM Studio LM Link fo
 
 | Machine | GPU | LLM | Role |
 |---------|-----|-----|------|
-| Acer Nitro (Windows 11) | RTX 5050 8GB (CUDA 12.8) | Qwen 3.5 9B (37.4 tk/s) | **Primary development** |
-| MacBook Air M4 (macOS) | M4 16GB (Metal/MLX) | Qwen3 8B MLX (21.2 tk/s) | Secondary dev + travel |
-| Custom PC (Ubuntu 24.04) | RX 6600 XT 8GB (ROCm) | Qwen 3.5 9B (29.7 tk/s) | **Deploy + production** |
+| Acer Nitro (Windows 11) | RTX 5050 8GB (CUDA 12.8) | Qwen 3.5 9B (37.4 tk/s) | **Developer** |
+| MacBook Air M4 (macOS) | M4 16GB (Metal/MLX) | Qwen3 8B MLX (21.2 tk/s) | **Tester + Developer** |
+| Custom PC (Ubuntu 24.04) | RX 6600 XT 8GB (ROCm) | Qwen 3.5 9B (29.7 tk/s) | **Live server + Debug** |
 
-**Workflow:** Develop on Windows/Mac → push to GitHub → pull on Ubuntu to deploy.
+**Workflow:** Nitro develops → Mac tests → Ubuntu deploys (only after Mac confirms).
 
 **Network:** Dual WAN (ACT 500Mbps primary + BSNL 200Mbps failover), TP-Link ER605, DDNS auto-failover (kalamiq.ddns.net).
 

@@ -2,23 +2,32 @@
 
 **Last updated:** 2026-03-13 (end of Week 1)
 
-## Development → Deploy Workflow
+## Development → Test → Deploy Workflow
 
 ```
-DEVELOP (Windows/Mac)  →  PUSH (GitHub)  →  DEPLOY (Ubuntu)
-       ↑                                          │
-       └──── PULL ← test results/logs ← ──────────┘
+DEVELOP (Nitro)  →  PUSH (GitHub)  →  TEST (Mac)  →  PUSH fixes  →  DEPLOY (Ubuntu)
 ```
 
-**Every session:**
+**Nitro (Developer):**
 1. `git pull` before starting
-2. Read `DEVLOG.md` (what happened recently)
-3. Read `CLAUDE.md` (project context)
-4. Do the work on Windows or Mac
-5. Test API calls against Ubuntu OpenAlgo via VPN (http://10.10.10.1:5000)
-6. Append to `DEVLOG.md`
-7. `git commit` + `git push`
-8. On Ubuntu: `cd ~/KalamIQ && git pull` to deploy
+2. Read `DEVLOG.md` + `CLAUDE.md`
+3. Write code
+4. Append to `DEVLOG.md` with agent name
+5. `git commit` + `git push`
+
+**Mac (Tester + Developer):**
+1. `git pull` to get Nitro's changes
+2. Run code locally — check imports, logic, deps
+3. Test API calls against Ubuntu OpenAlgo via VPN (http://10.10.10.1:5000)
+4. Fix any issues, append to `DEVLOG.md`
+5. Mark as "tested, ready for deploy" in DEVLOG
+6. `git push`
+
+**Ubuntu (Live Server + Debug):**
+1. ONLY pull after Mac confirms tests pass
+2. `cd ~/KalamIQ && git pull`
+3. Restart services if needed
+4. Monitor logs — debug live issues only
 
 ## Access Ubuntu Services (from Windows/Mac via VPN)
 

@@ -1,15 +1,16 @@
-# Machine: Custom PC — DEPLOYMENT + PRODUCTION SERVER
+# Machine: Custom PC — LIVE SERVER + DEBUG
 
 Ubuntu 24.04.4 LTS Desktop · i3-9350KF · RX 6600 XT 8GB (ROCm 6.4)
 32GB RAM · 512GB NVMe + 5TB HDD (/data) · 32" Monitor
 LAN: 192.168.8.50 · VPN: 10.10.10.1
 Power: 2kW UPS + 2×200Ah batteries (~9hr backup)
 
-## ⚠️ PRODUCTION SERVER — NOT for development
-## Code is developed on Windows/Mac → pushed to GitHub → pulled here to deploy
+## ⚠️ LIVE PRODUCTION SERVER — DEBUG ONLY
+## Code is developed on Nitro → tested on Mac → pulled here to deploy
 ## Only use Claude Code/Antigravity here for DEBUGGING LIVE ISSUES
+## NEVER pull untested code — Mac must confirm tests pass first
 
-## Deploy New Code
+## Deploy Tested Code
 
 ```bash
 cd ~/KalamIQ && git pull
@@ -51,7 +52,6 @@ Load for OpenClaw: `lms load qwen/qwen3.5-9b --context-length 32768 --yes`
 - Model: lmstudio/qwen/qwen3.5-9b (openai-completions, NOT anthropic-messages)
 - Context: 32768 (min 16K — system prompt ~10K)
 - Dashboard: http://127.0.0.1:18789 (localhost only, SSH tunnel for remote)
-- Hooks: session-memory, command-logger, boot-md
 
 ## WireGuard Server
 
@@ -64,14 +64,12 @@ Config: /etc/wireguard/wg0.conf
 ## DDNS
 
 kalamiq.ddns.net — /usr/local/bin/ddns-watch.sh (10s interval, api.ipify.org)
-Credentials in script — ROTATE periodically
 
 ## Network
 
 - WAN1 (ACT): 106.51.153.65, 500Mbps, PRIMARY
 - WAN2 (BSNL): 117.221.66.155, 200Mbps, FAILOVER
 - ER605 policy routing: server → ACT
-- Dhan static IPs: both WANs registered
 
 ## Key Files
 
@@ -85,7 +83,17 @@ Credentials in script — ROTATE periodically
 
 ## NEVER do on this machine
 
-- Develop new features (do that on Windows/Mac)
+- Develop new features (do that on Nitro, test on Mac)
+- Pull code that hasn't been tested on Mac
 - Restart OpenAlgo during market hours without stopping strategies
 - Expose ports to internet — VPN only
 - Commit secrets
+
+## DEVLOG Convention
+
+When logging to DEVLOG.md, always use:
+```
+## YYYY-MM-DD HH:MM IST | Ubuntu | AgentName | Summary
+```
+For Claude Code: `Claude Code`
+For manual debug: `Manual`
