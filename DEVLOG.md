@@ -152,3 +152,38 @@ python3 data/dhan_downloader.py --output /data/options_history/
 ### What's next
 - Install required openchart and optionlab libraries
 - Begin first ThetaKine strategy backtest (ATM straddle)
+
+---
+
+## 2026-03-13 20:00 IST | MacBook M4 | Claude Code (Opus 4.6) | Code Review + Strilox Architecture Spec
+
+### Reviewed: infra/auto_login.py (from Windows)
+- **Status: LGTM** — clean, well-structured, production-ready
+- TOTP timing safety margin handles edge case where code expires mid-request
+- Holiday check via jugaad-data with graceful fallback
+- Retry loop (3x, 30s intervals) is reasonable
+- Credentials from env vars only — no hardcoded secrets
+- Note: uses `date | None` union syntax (Python 3.10+ only, fine for Ubuntu 3.12)
+
+### Reviewed: data/dhan_downloader.py (from Windows)
+- **Status: Functional, minor issues flagged for Ubuntu testing**
+- Timestamp parsing (line 139): fragile `pd.to_datetime` guess logic — needs testing against real Dhan API responses
+- Rate limiting: 50ms sleep is below Dhan's 10 req/sec limit (should be 100ms+)
+- Checkpointing empty responses: permanently skips windows with no data — could miss transient API failures
+- Only NIFTY + BANKNIFTY targets — blueprint calls for FINNIFTY + SENSEX too (minor, add later)
+- Hive-partitioned Parquet with ZSTD compression is correct for DuckDB
+
+### Created: strilox/README.md — Architecture Specification
+- Tech stack: React 19 + Vite 6 + TypeScript 5.7 + TradingView Lightweight Charts v5 + PineTS + Zustand + Tailwind
+- Full directory tree: 7 source modules (charts, scalper, optionchain, positions, hooks, store, types/utils)
+- Data flow: OpenAlgo REST/WS → hooks → Zustand stores → UI
+- 14 REST endpoints mapped, 3 WebSocket modes documented
+- 16 keyboard shortcuts, screen layout mockup, responsive breakpoints
+- Chart synchronization via LW Charts v5 subscribeTimeScaleChange + subscribeCrosshairMove
+- 8 safety mechanisms, 15-step implementation order, env vars template
+
+### What's Next
+- Deploy + test auto_login.py on Ubuntu with Dhan sandbox credentials
+- Build infra/check_session.py (health check at 9:10 AM)
+- Test dhan_downloader.py against real Dhan API on Ubuntu
+- Strilox build begins Weeks 7-9 — spec is ready
