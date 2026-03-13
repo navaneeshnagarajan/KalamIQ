@@ -90,8 +90,43 @@ Format:
 - AlgoMirror multi-broker routing
 
 ### Next: Week 2
-1. TOTP auto-login (pyotp cron) — Ubuntu
+1. ~~TOTP auto-login (pyotp cron) — Ubuntu~~ ✅ Done
 2. Install openchart library — Ubuntu
 3. Dhan expired options download → Parquet → /data — Ubuntu
 4. First ThetaKine strategy backtest (ATM straddle) — Any machine
 5. Telegram bot for trade alerts — Ubuntu
+
+---
+
+## 2026-03-13 18:30 IST | Acer Nitro (Windows) | Claude Code | Week 2 Task 1 — infra/auto_login.py
+
+### Created: infra/auto_login.py
+- Dhan TOTP auto-login script using pyotp
+- Calls `POST https://auth.dhan.co/app/generateAccessToken` with client_id, pin, totp
+- TOTP timing edge case: waits if <5 seconds left in 30-second period
+- 3 retries with 30-second intervals on failure
+- Skips weekends + NSE holidays (via jugaad-data `NSELive().holidays()`)
+- Updates OpenAlgo .env (`BROKER_API_KEY = 'clientid:::apikey'`) with fresh token
+- Restarts OpenAlgo systemd service after token update
+- All credentials from environment variables (DHAN_TOTP_SECRET, DHAN_CLIENT_ID, DHAN_PIN)
+- Logs to stdout (cron redirects to /var/log/trading/login.log)
+
+### Deploy on Ubuntu
+```bash
+cd ~/KalamIQ && git pull
+sudo mkdir -p /var/log/trading && sudo chown navaneesh:navaneesh /var/log/trading
+
+# Set env vars (add to ~/.bashrc or /etc/environment or cron MAILTO):
+export DHAN_TOTP_SECRET="base32_secret_from_2fa_qr_code"
+export DHAN_CLIENT_ID="your_dhan_client_id"
+export DHAN_PIN="your_6digit_pin"
+
+# Add cron:
+crontab -e
+# 30 8 * * 1-5 DHAN_TOTP_SECRET=xxx DHAN_CLIENT_ID=xxx DHAN_PIN=xxx cd ~/KalamIQ && python3 infra/auto_login.py >> /var/log/trading/login.log 2>&1
+```
+
+### What's next
+- Deploy + test on Ubuntu with sandbox credentials
+- Build infra/check_session.py (health check at 9:10 AM)
+- Task 2: data/dhan_downloader.py

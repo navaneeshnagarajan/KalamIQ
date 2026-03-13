@@ -210,3 +210,7 @@ trading_knowledge_db/
 # But internal GitNexus data is not
 .gitnexus/
 gitnexus-data/
+
+# ─── Claude Code local settings ────────────────────
+# settings.local.json is machine-specific (permissions etc.)
+.claude/settings.local.json
