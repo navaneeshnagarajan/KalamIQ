@@ -162,3 +162,10 @@ Format:
 - Verify Dhan auth endpoint URL against actual Dhan API docs
 - Set up cron for auto_login.py (30 8 * * 1-5)
 - Test dhan_downloader.py with real Dhan credentials on Ubuntu
+
+---
+
+## 2026-03-13 15:08 IST | Mac | Antigravity | Added Import Tests
+- What was done: Created `tests/test_imports.py` to continuously verify all KalamIQ modules can be imported without errors. Installed missing dependencies.
+- What was changed: Created `tests/` directory with `__init__.py` and testing logic for `infra.auto_login`, `data.dhan_downloader`, `thetakine.base`, `thetakine.straddle_v1`, and `alerts.telegram_bot`.
+- What's next: Keep continuing Ubuntu deployment for previously built modules or start working on new logic.
