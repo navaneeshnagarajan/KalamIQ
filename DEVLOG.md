@@ -224,3 +224,32 @@ python3 data/dhan_downloader.py --output /data/options_history/
 - Download Dhan data on Ubuntu → run first backtest with real Parquet data
 - Build more strategies: strangle_oi.py, orb_scalp.py
 - Build alerts/telegram_bot.py (Week 2 Task 5)
+
+---
+
+## 2026-03-13 14:23 IST | Acer Nitro (Windows) | Antigravity | Week 2 Task 5 — alerts/telegram_bot.py
+
+### Created: alerts/telegram_bot.py
+- Built a Telegram bot using `python-telegram-bot` (v20+ async API)
+- Commands: `/positions`, `/funds`, `/orders`, `/pnl`, `/killswitch`
+- `/killswitch` invokes both `/cancelallorder` and `/closeposition` API endpoints
+- Includes `/pnl` to calculate today's realized + unrealized P&L
+- Polling mechanism checks `/tradebook` every 30 seconds during market hours (09:15 - 15:30 IST) to alert on new trade fills
+- Job queue schedules a daily summary message with total PnL at 4:00 PM IST 
+- Credentials read securely from environment variables (`TELEGRAM_BOT_TOKEN`, `OPENALGO_API_KEY`, `OPENALGO_HOST`)
+
+### Deploy on Ubuntu
+```bash
+cd ~/KalamIQ && git pull
+source ~/openalgo/.venv/bin/activate
+pip install python-telegram-bot httpx
+# Create a systemd service or run via tmux:
+export TELEGRAM_BOT_TOKEN="your_bot_token"
+export OPENALGO_API_KEY="your_api_key"
+export OPENALGO_HOST="http://10.10.10.1:5000"
+python3 alerts/telegram_bot.py
+```
+
+### What's next
+- Need to deploy the bot on Ubuntu as a background service
+- Next pending task is Qarvest analytics or Strilox UI
