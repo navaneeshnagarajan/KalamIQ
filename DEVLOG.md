@@ -187,3 +187,40 @@ python3 data/dhan_downloader.py --output /data/options_history/
 - Build infra/check_session.py (health check at 9:10 AM)
 - Test dhan_downloader.py against real Dhan API on Ubuntu
 - Strilox build begins Weeks 7-9 — spec is ready
+
+---
+
+## 2026-03-13 21:30 IST | Acer Nitro (Windows) | Claude Code (Opus 4.6) | Week 2 Task 3 — thetakine/base.py + straddle_v1.py
+
+### Created: thetakine/base.py — Abstract BaseStrategy
+- `StrategyConfig` dataclass: symbol, exchange, product_type, lot_size, max_rolls, entry_time, exit_time, risk_params, OpenAlgo host/key
+- `RiskParams` dataclass: max_loss_per_day, max_loss_per_trade, max_position_value, trailing_sl_points
+- `BacktestResult` dataclass: total_trades, winners, losers, gross_pnl, net_pnl, max_drawdown, sharpe_ratio, win_rate, profit_factor, daily_pnl series
+- `Trade` dataclass: timestamp, symbol, action, quantity, price, order_id, tag
+- `BaseStrategy` abstract class with:
+  - `entry()`, `adjust()`, `exit()` — abstract methods
+  - `backtest(df)` — abstract, accepts Dhan Parquet DataFrame
+  - `run_live()` — full session loop (entry → adjust → exit) with poll interval
+  - `place_order()` — wraps OpenAlgo `placesmartorder`
+  - `close_all()` — wraps OpenAlgo `closeposition`
+  - `get_spot_price()` — fetches LTP via OpenAlgo quotes
+  - `get_atm_strike()` — rounds spot to nearest strike interval
+- `is_trading_day()` — skips weekends + NSE holidays via jugaad-data (graceful fallback)
+- IST timezone via `zoneinfo.ZoneInfo("Asia/Kolkata")`
+
+### Created: thetakine/straddle_v1.py — ATM Short Straddle
+- Inherits `BaseStrategy`, implements all abstract methods
+- Entry: 10:00 AM, sell ATM CE + PE via `placesmartorder` (position_size=-lot_size)
+- Roll trigger: spot moves ±0.4% from entry reference → close both legs, re-enter at new ATM
+- Max 3 rolls/day, forced exit 3:15 PM
+- Live mode: connects to OpenAlgo at configurable host (default http://10.10.10.1:5000)
+- Backtest mode: reads Dhan Parquet DataFrame (timestamp, OHLCV, IV, OI, spot, strike, symbol)
+  - Walks minute bars per day, simulates entry/roll/exit
+  - Computes: Sharpe (annualized √252), max drawdown, win rate, profit factor
+- CLI: `python -m thetakine.straddle_v1 --mode backtest --data /data/options_history/`
+- CLI: `python -m thetakine.straddle_v1 --mode live --apikey KEY --host http://10.10.10.1:5000`
+
+### What's Next
+- Download Dhan data on Ubuntu → run first backtest with real Parquet data
+- Build more strategies: strangle_oi.py, orb_scalp.py
+- Build alerts/telegram_bot.py (Week 2 Task 5)

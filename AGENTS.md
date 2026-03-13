@@ -150,7 +150,8 @@ All requests require `{"apikey": "YOUR_OPENALGO_API_KEY"}` in the body.
 | openalgo | ✅ Running (upstream, unmodified) | Week 1 |
 | infra/auto_login | ❌ Not built | Week 2 |
 | data/dhan_downloader | ❌ Not built | Week 2 |
-| thetakine/straddle_v1 | ❌ Not built | Week 2 |
+| thetakine/base | ✅ Built | Week 2 |
+| thetakine/straddle_v1 | ✅ Built | Week 2 |
 | alerts/telegram_bot | ❌ Not built | Week 2-3 |
 | qarvest/screener | ❌ Not built | Week 3 |
 | zeptiq/lgbm_signal | ❌ Not built | Week 10 |
