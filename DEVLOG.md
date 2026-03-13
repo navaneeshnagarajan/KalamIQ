@@ -90,7 +90,7 @@ Format:
 - AlgoMirror multi-broker routing
 
 ### Next: Week 2
-1. ~~TOTP auto-login (pyotp cron) — Ubuntu~~ ✅ Done
+1. TOTP auto-login (pyotp cron) — Ubuntu
 2. Install openchart library — Ubuntu
 3. Dhan expired options download → Parquet → /data — Ubuntu
 4. First ThetaKine strategy backtest (ATM straddle) — Any machine
