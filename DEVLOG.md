@@ -378,3 +378,18 @@ python3 data/dhan_downloader.py --output /data/options_history/
 ### What's Next
 - Mac: test zeptiq module models with real data
 - Build the remaining AI/ML tools or start the Strilox React scalping terminal (Week 7-9)
+
+---
+
+## 2026-03-14 22:20 IST | Nitro | Antigravity | Week 3 Task — zeptiq RAG pipeline
+
+### Created: zeptiq/rag_pipeline.py
+- \TradingKnowledgeBase\ utilizing LlamaIndex and ChromaDB for local vector storage
+- Integrated \qwen3:8b\ and omic-embed-text\ through local Ollama connections
+- Automated document ingestion pipeline to index rules, strategy playbooks, and market parameters
+- Built-in dynamic text addition for daily memory contexts
+- Fully verified with \	ests/test_rag.py\ using LlamaIndex mock engines to bypass OpenAI
+
+### What's Next
+- Mac: test zeptiq and RAG models with real Ollama instances
+- Build the remaining ML tools (\inrl_agent.py\, \chronos_forecast.py\) or start the Strilox scalping terminal (Week 7-9)
