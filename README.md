@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="docs/assets/logo.png" alt="KalamIQ Logo" width="300"/>
+</div>
+
 # KalamIQ (களம் + IQ)
 
 **The Intelligent Trading Arena** — Autonomous + manual Indian F&O trading platform built on [OpenAlgo v2](https://github.com/marketcalls/openalgo).

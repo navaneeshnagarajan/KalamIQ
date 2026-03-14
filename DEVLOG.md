@@ -591,3 +591,20 @@ Ubuntu can now `git pull` and deploy.
 - Configure cron jobs for auto_login.py (8:30 AM) and check_session.py (9:10 AM)
 - Test dhan_downloader.py with real Dhan credentials
 - Install llama_index + chromadb for rag_pipeline.py when ready
+
+---
+
+## 2026-03-15 02:23 IST | Ubuntu Server | Antigravity AI | Repository Enhancements
+
+### What was done
+- Generated a sleek, premium, institutional-grade AI trading logo for KalamIQ with dark mode aesthetics and vibrant teal/blue accents.
+- Uploaded the new logo to `docs/assets/logo.png`.
+- Updated `README.md` to prominently display the logo with center alignment.
+
+### What was changed
+- Added `docs/assets/logo.png`
+- Modified `README.md`
+- Modified `DEVLOG.md`
+
+### What's next
+- Ready for further infrastructure setup or strategy iterations.
