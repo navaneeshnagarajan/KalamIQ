@@ -26,50 +26,59 @@ KalamIQ/
 │   ├── install/           # Official install scripts (ubuntu-ip.sh, etc.)
 │   └── db/                # SQLite + DuckDB databases
 │
-├── algomirror/            # Multi-account order router (NOT YET BUILT)
-│   └── (clone from github.com/marketcalls/algomirror)
+├── algomirror/            # Multi-account order router ✅ BUILT
+│   ├── app.py             # Flask on port 8000 (5 endpoints)
+│   ├── mirror.py          # MirrorEngine with ThreadPoolExecutor
+│   ├── config.py          # Thread-safe JSON-backed AccountStore
+│   └── models.py          # Account, MirrorSignal, MirrorResult
 │
-├── strilox/               # Manual scalping terminal (NOT YET BUILT)
-│   └── src/               # React 19 + Vite + TradingView Lightweight Charts v5
+├── strilox/               # Manual scalping terminal ✅ BUILT (51 files)
+│   └── src/               # React 19 + Vite 6 + TypeScript 5.7 + TW Charts v5
 │       ├── charts/        # CE/Spot/PE 3-chart synchronized layout
 │       ├── scalper/       # Keyboard trading, quick-action buttons
 │       ├── optionchain/   # Live option chain with Greeks
-│       ├── analytics/     # IV surface, payoff diagrams
-│       └── hooks/         # useOpenAlgoREST, useOpenAlgoWS, useChartSync
+│       ├── positions/     # PositionTable, OrderBook, TradeBook, FundsBar
+│       ├── hooks/         # useOpenAlgoREST, useOpenAlgoWS, useChartSync
+│       ├── store/         # Zustand stores (trading, position, chart, settings)
+│       ├── types/         # TypeScript type definitions
+│       └── utils/         # symbols, greeks, formatting, sound
 │
-├── thetakine/             # Autonomous strategies (NOT YET BUILT)
+├── thetakine/             # Autonomous strategies ✅ BUILT
 │   ├── base.py            # BaseStrategy abstract class
 │   ├── straddle_v1.py     # ATM straddle with rolling adjustments
-│   ├── strangle_oi.py     # OI-based strike selection
-│   ├── orb_scalp.py       # Opening Range Breakout
-│   └── regime_detector.py # VIX + ADX + PCR classification
+│   ├── strangle_oi.py     # OI-based strike selection strangle
+│   ├── orb_scalp.py       # Opening Range Breakout scalper
+│   └── regime_detector.py # VIX + ADX + PCR regime classification
 │
-├── qarvest/               # Screener & analytics (NOT YET BUILT)
-│   ├── greeks.py          # Black-76 Greeks via OpenAlgo API
+├── qarvest/               # Screener & analytics ✅ BUILT
+│   ├── greeks.py          # Black-76 Greeks via py_vollib
 │   ├── iv_surface.py      # 3D IV surface (Plotly)
-│   ├── screener.py        # OI spurts, PCR, IV rank
-│   ├── payoff.py          # Multi-leg payoff diagrams (optionlab)
-│   └── portfolio_greeks.py# Aggregate portfolio risk
+│   ├── screener.py        # OI spurts, PCR, IV rank, max pain
+│   ├── payoff.py          # Multi-leg payoff diagrams
+│   └── portfolio_greeks.py# Portfolio VaR, scenarios, theta decay
 │
-├── zeptiq/                # AI/ML engine (NOT YET BUILT)
-│   ├── features.py        # 50+ feature engineering
+├── zeptiq/                # AI/ML engine ✅ BUILT
+│   ├── features.py        # 50+ feature engineering pipeline
 │   ├── lgbm_signal.py     # LightGBM signal generation
-│   ├── rag_pipeline.py    # LlamaIndex + ChromaDB + LM Studio
-│   ├── chronos_forecast.py# Time series forecasting
-│   └── finrl_agent.py     # RL position management (PPO)
+│   ├── rag_pipeline.py    # LlamaIndex + ChromaDB (needs llama_index)
+│   ├── chronos_forecast.py# IBM TTM + Chronos-Bolt forecasting
+│   └── finrl_agent.py     # RL position management (PPO via SB3)
 │
-├── data/                  # Market data layer (NOT YET BUILT)
+├── data/                  # Market data layer ✅ BUILT
 │   ├── dhan_downloader.py # Dhan Rolling Option API (5yr expired options)
-│   ├── upstox_downloader.py# Contract-level expired data
 │   ├── jugaad_fetcher.py  # NSE bhavcopies, live OC, FII/DII
 │   └── historify/         # DuckDB + Parquet management
+│       ├── db.py          # HistorifyDB (3 tables, import/export/query)
+│       ├── partitioner.py # PyArrow partition/merge/validate
+│       └── cli.py         # 5 subcommands (import, export, query, info, partition)
 │
-├── alerts/                # Monitoring (NOT YET BUILT)
+├── alerts/                # Monitoring ✅ BUILT
 │   └── telegram_bot.py    # Trade alerts, /positions, /killswitch
 │
-├── infra/                 # Automation (NOT YET BUILT)
+├── infra/                 # Automation ✅ BUILT
 │   ├── auto_login.py      # pyotp TOTP auto-login (cron 8:30 AM)
-│   └── check_session.py   # Health check (cron 9:10 AM)
+│   ├── check_session.py   # Health check (cron 9:10 AM)
+│   └── deploy.sh          # Git pull + restart services
 │
 ├── .claude/               # Claude Code skills
 │   └── skills/
@@ -124,9 +133,11 @@ All requests require `{"apikey": "YOUR_OPENALGO_API_KEY"}` in the body.
 
 ## Dependencies
 
-**Python (Ubuntu — ~/openalgo/.venv):** Flask, Flask-RESTX, Flask-SocketIO, gunicorn, eventlet, SQLAlchemy, DuckDB, pyotp, py_vollib
+**Python (Ubuntu — ~/openalgo/.venv):** Flask, Flask-RESTX, Flask-SocketIO, gunicorn, eventlet, SQLAlchemy, DuckDB, pyotp, py_vollib, jugaad-data, lightgbm, scikit-learn, pandas, pyarrow, requests, httpx, python-telegram-bot, duckdb, flask
 
-**Python (all machines — trading):** openalgo, jugaad-data, vectorbt, lightgbm, xgboost, scikit-learn, chromadb, llama-index, stable-baselines3, gymnasium, optionlab
+**Python (not yet installed on Ubuntu):** llama-index, chromadb (for zeptiq/rag_pipeline.py — needs Ollama/LM Studio)
+
+**Python (all machines — trading):** openalgo, jugaad-data, vectorbt, lightgbm, scikit-learn, stable-baselines3, gymnasium
 
 **Node.js:** OpenClaw (global), GitNexus (npx)
 
@@ -164,29 +175,30 @@ Agents MUST identify themselves in DEVLOG entries:
 
 ## Build Status
 
-| Module | Status | When |
-|--------|--------|------|
-| openalgo | ✅ Running (upstream, unmodified) | Week 1 |
-| infra/auto_login | ✅ Built + tested on Mac | Week 2 |
-| infra/check_session | ✅ Built | Week 2 |
-| infra/deploy.sh | ✅ Built | Week 2 |
-| data/dhan_downloader | ✅ Built + tested on Mac | Week 2 |
-| data/jugaad_fetcher | ✅ Built | Week 2 |
-| thetakine/base + straddle_v1 | ✅ Built + tested on Mac | Week 2 |
-| thetakine/strangle_oi | ✅ Built | Week 2 |
-| thetakine/orb_scalp | ✅ Built | Week 2 |
-| thetakine/regime_detector | ✅ Built | Week 2 |
-| alerts/telegram_bot | ✅ Built + tested on Mac | Week 2 |
-| qarvest/greeks | ✅ Built | Week 2 |
-| qarvest/iv_surface | ✅ Built | Week 2 |
-| qarvest/screener | ✅ Built | Week 2 |
-| qarvest/payoff | ✅ Built | Week 2 |
-| zeptiq/features | ✅ Built + tested | Week 3 |
-| zeptiq/lgbm_signal | ✅ Built + tested | Week 3 |
-| zeptiq/rag_pipeline | ✅ Built + tested | Week 3 |
-| zeptiq/chronos_forecast | ✅ Built + tested (17/17 tests) | Week 3 |
-| zeptiq/finrl_agent | ✅ Built + tested (17/17 tests) | Week 3 |
-| strilox/ | ✅ Built (51 files, React 19 + Vite + TS) | Week 3 |
-| algomirror/ | ✅ Built (Flask, port 8000) | Week 3 |
-| data/historify | ✅ Built (DuckDB + Parquet) | Week 3 |
-| qarvest/portfolio_greeks | ✅ Built | Week 3 |
+| Module | Built | Mac Tested | Ubuntu Import | Ubuntu Deploy | When |
+|--------|:-----:|:----------:|:-------------:|:-------------:|------|
+| openalgo | ✅ | — | — | ✅ Running | Week 1 |
+| infra/auto_login | ✅ | ✅ | ✅ | ⏳ Needs cron + env vars | Week 2 |
+| infra/check_session | ✅ | ✅ | ✅ | ⏳ Needs cron + env vars | Week 2 |
+| infra/deploy.sh | ✅ | — | — | ✅ Ready | Week 2 |
+| data/dhan_downloader | ✅ | ✅ | ✅ | ⏳ Needs DHAN_ACCESS_TOKEN | Week 2 |
+| data/jugaad_fetcher | ✅ | ✅ | ✅ | ✅ Ready | Week 2 |
+| data/historify | ✅ | ✅ | ✅ | ✅ Ready | Week 3 |
+| thetakine/base | ✅ | ✅ | ✅ | ✅ Ready | Week 2 |
+| thetakine/straddle_v1 | ✅ | ✅ | ✅ | ✅ Ready | Week 2 |
+| thetakine/strangle_oi | ✅ | ✅ | ✅ | ✅ Ready | Week 2 |
+| thetakine/orb_scalp | ✅ | ✅ | ✅ | ✅ Ready | Week 2 |
+| thetakine/regime_detector | ✅ | ✅ | ✅ | ✅ Ready | Week 2 |
+| alerts/telegram_bot | ✅ | ✅ | ✅ | ⏳ Needs TELEGRAM_BOT_TOKEN | Week 2 |
+| qarvest/greeks | ✅ | ✅ | ✅ | ✅ Ready | Week 2 |
+| qarvest/iv_surface | ✅ | ✅ | ✅ | ✅ Ready | Week 2 |
+| qarvest/screener | ✅ | ✅ | ✅ | ✅ Ready | Week 2 |
+| qarvest/payoff | ✅ | ✅ | ✅ | ✅ Ready | Week 2 |
+| qarvest/portfolio_greeks | ✅ | ✅ | ✅ | ✅ Ready | Week 3 |
+| algomirror/ | ✅ | ✅ | ✅ | ✅ Ready | Week 3 |
+| zeptiq/features | ✅ | ✅ | ✅ | ✅ Ready | Week 3 |
+| zeptiq/lgbm_signal | ✅ | ✅ | ✅ | ✅ Ready | Week 3 |
+| zeptiq/chronos_forecast | ✅ | ✅ | ✅ | ✅ Ready (lazy-load) | Week 3 |
+| zeptiq/finrl_agent | ✅ | ✅ | ✅ | ✅ Ready (lazy-load) | Week 3 |
+| zeptiq/rag_pipeline | ✅ | ⚠️ | ❌ No llama_index | ❌ Blocked | Week 3 |
+| strilox/ | ✅ | ✅ Build OK | — | ⏳ npm install needed | Week 3 |

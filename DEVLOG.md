@@ -537,3 +537,57 @@ Full audit of everything Nitro built since last review: 22 Python modules + 42 T
 ### Status
 All modules: **TESTED, READY FOR DEPLOY** (except rag_pipeline.py which needs llama_index on Ubuntu)
 Ubuntu can now `git pull` and deploy.
+
+---
+
+## 2026-03-15 02:20 IST | Ubuntu | Claude Code (Opus 4.6) | Deployment Verification + Dependency Install
+
+### Git Pull
+- Resolved `.vscode/settings.json` untracked file conflict (identical contents — moved aside)
+- Pulled 3 commits from Nitro (auto_login.py, dhan_downloader.py, settings.json)
+- Later pull: already up to date with all Mac fixes + all Week 2-3 builds
+
+### Services Status
+- **OpenAlgo:** STOPPED (intentional SIGTERM at 14:38 yesterday, not a crash — eventlet assertion during shutdown cleanup is known/harmless). Needs `sudo systemctl daemon-reload && sudo systemctl start openalgo` — cannot run sudo without terminal password.
+- **OpenClaw:** RUNNING (pid active, RPC OK, port 18789)
+- **WireGuard:** RUNNING (wg0 up, 1d 16h uptime)
+- **DDNS Watcher:** RUNNING (active, IP 106.51.153.65)
+- **fail2ban:** RUNNING
+- **LM Studio:** NOT RUNNING (GUI app — needs desktop session to launch)
+
+### Dependencies Installed
+- `pip install jugaad-data lightgbm scikit-learn` in ~/openalgo/.venv
+- All 3 were missing, blocking module imports
+
+### Module Import Results (23/24 pass)
+✅ infra/auto_login, infra/check_session
+✅ data/dhan_downloader, data/jugaad_fetcher, data/historify/*
+✅ thetakine/base, straddle_v1, strangle_oi, orb_scalp, regime_detector
+✅ alerts/telegram_bot
+✅ qarvest/greeks, iv_surface, screener, payoff, portfolio_greeks
+✅ algomirror/models, config, mirror, app
+✅ zeptiq/features, lgbm_signal, chronos_forecast, finrl_agent
+❌ zeptiq/rag_pipeline — No module named 'llama_index' (expected — needs separate install + Ollama/LM Studio)
+
+### Updated Files
+- **AGENTS.md:** Updated all module statuses from "NOT YET BUILT" → actual status. Updated dependency list. Added 5-column build status table with Ubuntu import/deploy status.
+- **DEVLOG.md:** This entry.
+
+### System Resources
+- NVMe: 91G/468G (21%), HDD: 4.3TB free
+- RAM: 17G/31G used (14G available)
+- Uptime: 1 day 16h, load: 0.43
+
+### Action Required (manual — needs sudo terminal)
+1. `sudo systemctl daemon-reload`
+2. `sudo systemctl start openalgo`
+3. Start LM Studio GUI and load Qwen 3.5 9B model
+4. Set env vars for auto_login cron: DHAN_TOTP_SECRET, DHAN_CLIENT_ID, DHAN_PIN
+5. Set env vars for telegram_bot: TELEGRAM_BOT_TOKEN, OPENALGO_API_KEY, TELEGRAM_ALLOWED_CHAT_IDS
+
+### What's Next
+- Restart OpenAlgo (needs sudo)
+- Start LM Studio + load model for OpenClaw
+- Configure cron jobs for auto_login.py (8:30 AM) and check_session.py (9:10 AM)
+- Test dhan_downloader.py with real Dhan credentials
+- Install llama_index + chromadb for rag_pipeline.py when ready
