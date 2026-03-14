@@ -393,3 +393,28 @@ python3 data/dhan_downloader.py --output /data/options_history/
 ### What's Next
 - Mac: test zeptiq and RAG models with real Ollama instances
 - Build the remaining ML tools (\inrl_agent.py\, \chronos_forecast.py\) or start the Strilox scalping terminal (Week 7-9)
+
+---
+
+## 2026-03-14 22:25 IST | Nitro | Antigravity | Week 3 Task — zeptiq Chronos + FinRL
+
+### Created: zeptiq/chronos_forecast.py
+- TimeSeriesForecaster class with lazy-loaded IBM TTM and Chronos-Bolt backends
+- Supports univariate forecasting with configurable context/prediction lengths
+- Probabilistic output (mean, low, high, samples) for Chronos-Bolt
+- Ensemble helper for weighted model combination
+
+### Created: zeptiq/finrl_agent.py
+- OptionsPositionEnv gymnasium environment (8-dim state, 6 discrete actions)
+- State: delta, gamma, vega, theta, unrealised P&L, DTE, IV, VIX
+- Actions: HOLD, ADD, REDUCE, ROLL, HEDGE_DELTA, CLOSE
+- Risk-adjusted reward function with delta exposure and transaction cost penalties
+- FinRLPositionManager wrapper around Stable-Baselines3 PPO
+
+### Verification
+- 17/17 tests passed across test_chronos.py and test_finrl.py
+- All module imports verified via test_imports.py
+
+### What is Next
+- Mac: test with real Ollama and GPU-backed models
+- Week 7-9: start Strilox React scalping terminal
