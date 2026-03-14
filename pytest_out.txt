@@ -1,0 +1,27 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.8, pytest-9.0.2, pluggy-1.6.0 -- C:\Users\navan\AppData\Local\Programs\Python\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\navan\Documents\GitHub\KalamIQ
+plugins: anyio-4.12.1, asyncio-1.3.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 17 items
+
+tests/test_chronos.py::TestTimeSeriesForecaster::test_ensemble_forecasts PASSED [  5%]
+tests/test_chronos.py::TestTimeSeriesForecaster::test_ensemble_weighted PASSED [ 11%]
+tests/test_chronos.py::TestTimeSeriesForecaster::test_forecast_ttm_mock PASSED [ 17%]
+tests/test_chronos.py::TestTimeSeriesForecaster::test_invalid_backend_raises PASSED [ 23%]
+tests/test_chronos.py::TestTimeSeriesForecaster::test_short_series_raises PASSED [ 29%]
+tests/test_chronos.py::TestTimeSeriesForecaster::test_supported_backends PASSED [ 35%]
+tests/test_finrl.py::TestOptionsPositionEnv::test_action_space_size PASSED [ 41%]
+tests/test_finrl.py::TestOptionsPositionEnv::test_all_actions_valid PASSED [ 47%]
+tests/test_finrl.py::TestOptionsPositionEnv::test_close_action_zeroes_greeks PASSED [ 52%]
+tests/test_finrl.py::TestOptionsPositionEnv::test_data_driven_env PASSED [ 58%]
+tests/test_finrl.py::TestOptionsPositionEnv::test_episode_truncates_at_max_steps PASSED [ 64%]
+tests/test_finrl.py::TestOptionsPositionEnv::test_hedge_delta_reduces_delta PASSED [ 70%]
+tests/test_finrl.py::TestOptionsPositionEnv::test_observation_space_shape PASSED [ 76%]
+tests/test_finrl.py::TestOptionsPositionEnv::test_reset_returns_valid_state PASSED [ 82%]
+tests/test_finrl.py::TestOptionsPositionEnv::test_roll_action_extends_dte PASSED [ 88%]
+tests/test_finrl.py::TestOptionsPositionEnv::test_step_returns_correct_tuple PASSED [ 94%]
+tests/test_finrl.py::TestFinRLPositionManagerImport::test_import PASSED  [100%]
+
+============================= 17 passed in 0.51s ==============================
