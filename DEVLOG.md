@@ -352,3 +352,29 @@ python3 data/dhan_downloader.py --output /data/options_history/
 - Ubuntu: deploy after Mac confirms
 - Week 3+: zeptiq AI/ML engine (features.py, lgbm_signal.py)
 - Week 7-9: strilox React scalping terminal (spec ready)
+
+---
+
+## 2026-03-14 21:55 IST | Nitro | Antigravity | Week 3 Task — zeptiq AI/ML engine
+
+### Created: zeptiq/features.py
+- FeatureEngineer class to construct 50+ features for LightGBM from OHLCV and options data
+- Price features: Returns, Moving averages, Bollinger Bands %B, High/Low distance
+- Momentum features: RSI, MACD
+- Volume features: Volume moving averages, VWAP approximation
+- Options features: OI changes, IV Rank/Z-Score, ATM distance
+- Temporal features: Cyclic encoding of time-of-day and day-of-week
+
+### Created: zeptiq/lgbm_signal.py
+- LightGBMSignalModel class for directional signal generation
+- Uses TimeSeriesSplit to prevent lookahead bias during cross-validation
+- Implements `train()`, `predict()`, `get_feature_importance()`, `save()`, and `load()`
+
+### Verification
+- Created `tests/test_zeptiq.py` 
+- Successfully executed unit tests covering the feature engineering pipeline and model training functions
+- Passed all module imports via `test_imports.py` 
+
+### What's Next
+- Mac: test zeptiq module models with real data
+- Build the remaining AI/ML tools or start the Strilox React scalping terminal (Week 7-9)
