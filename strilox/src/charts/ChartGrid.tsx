@@ -6,7 +6,6 @@
 import { useState } from "react";
 import { ChartPanel } from "./ChartPanel";
 import { useTradingStore } from "../store/tradingStore";
-import { useChartStore } from "../store/chartStore";
 import { getOptionExchange, getSpotExchange, buildSpotSymbol } from "../utils/symbols";
 import type { ChartRole } from "../types/chart";
 

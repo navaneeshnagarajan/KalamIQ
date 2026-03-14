@@ -16,7 +16,6 @@ export function StrikeSelector() {
   const step = getStrikeStep(underlying);
   const atm = spotPrice > 0 ? roundToStrike(spotPrice, underlying) : strike;
   const strikesAbove = 5;
-  const strikesBelow = 5;
   const nearbyStrikes = getStrikesAround(atm, underlying, strikesAbove);
 
   const jumpToATM = () => {

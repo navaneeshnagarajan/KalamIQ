@@ -10,7 +10,7 @@ import { useSettingsStore } from "../store/settingsStore";
 import { CONFIG } from "../config";
 import type { OptionChainData, OptionStrike } from "../types/market";
 import { calculateGreeks, approximateIV, timeToExpiry } from "../utils/greeks";
-import { roundToStrike, getStrikesAround } from "../utils/symbols";
+import { roundToStrike } from "../utils/symbols";
 
 const RISK_FREE_RATE = 0.07; // 7% — RBI repo rate approx
 

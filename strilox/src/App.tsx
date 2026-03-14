@@ -20,7 +20,6 @@ import { OrderBook } from "./positions/OrderBook";
 import { TradeBook } from "./positions/TradeBook";
 import { FundsBar } from "./positions/FundsBar";
 import { OptionChain } from "./optionchain/OptionChain";
-import { StrikeSelector } from "./optionchain/StrikeSelector";
 import { useTradingStore } from "./store/tradingStore";
 import { useSettingsStore } from "./store/settingsStore";
 import { usePositions } from "./hooks/usePositions";

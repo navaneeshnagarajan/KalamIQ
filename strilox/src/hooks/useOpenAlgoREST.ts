@@ -4,7 +4,7 @@
  * All orders use the "Strilox" strategy tag.
  */
 
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 import ky from "ky";
 import { CONFIG } from "../config";
 import type {
@@ -45,8 +45,6 @@ function apikey(): string {
 }
 
 export function useOpenAlgoREST() {
-  const pendingRef = useRef(false);
-
   // ─── Order Placement ─────────────────────────────────────────────────
 
   const placeSmartOrder = useCallback(

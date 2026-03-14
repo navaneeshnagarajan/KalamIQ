@@ -19,7 +19,7 @@ IST = ZoneInfo("Asia/Kolkata")
 
 def _get_chain(underlying: str, host: str, apikey: str, strike_count: int = 20) -> tuple:
     """Fetch option chain and spot price. Returns (chain_list, spot, expiry_api)."""
-    client = OpenAlgoAPI(host_url=host, api_key=apikey)
+    client = OpenAlgoAPI(api_key=apikey, host=host)
 
     spot_resp = client.quotes(symbol=underlying, exchange="NSE_INDEX")
     spot = float(spot_resp.get("ltp", spot_resp.get("data", {}).get("ltp", 0)))
@@ -161,7 +161,7 @@ def iv_rank(
     Returns:
         IV Rank as float 0-100. Returns 0.0 if insufficient data.
     """
-    client = OpenAlgoAPI(host_url=host, api_key=apikey)
+    client = OpenAlgoAPI(api_key=apikey, host=host)
 
     # Fetch historical data for realized volatility
     end_date = datetime.now(IST).strftime("%Y-%m-%d")

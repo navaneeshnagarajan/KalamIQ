@@ -7,28 +7,7 @@
 import { useEffect, useCallback, useRef } from "react";
 import { useTradingStore } from "../store/tradingStore";
 import { useSettingsStore } from "../store/settingsStore";
-import { usePositionStore } from "../store/positionStore";
 import { playToggle } from "../utils/sound";
-
-type ShortcutAction =
-  | "buyCE"
-  | "sellCE"
-  | "buyPE"
-  | "sellPE"
-  | "closeAll"
-  | "cancelAll"
-  | "qty1"
-  | "qty2"
-  | "qty3"
-  | "exit25"
-  | "exit50"
-  | "exit75"
-  | "exit100"
-  | "cycleFocus"
-  | "escape"
-  | "toggleOptionChain"
-  | "togglePositions"
-  | "toggleTrading";
 
 interface ShortcutCallbacks {
   onBuyCE?: () => void;

@@ -6,7 +6,7 @@
  * For React components, prefer useChartSync hook.
  */
 
-import type { IChartApi, LogicalRange, MouseEventParams } from "lightweight-charts";
+import type { IChartApi, LogicalRange } from "lightweight-charts";
 
 interface SyncGroup {
   charts: Map<string, IChartApi>;
@@ -46,28 +46,27 @@ export function addChartToGroup(
   group.charts.set(chartId, chart);
 
   // Subscribe to time scale changes
-  const timeScaleUnsub = chart
-    .timeScale()
-    .subscribeVisibleLogicalRangeChange((range) => {
-      if (group.syncing || !range) return;
-      group.syncing = true;
+  const timeScaleHandler = (range: LogicalRange | null) => {
+    if (group.syncing || !range) return;
+    group.syncing = true;
 
-      requestAnimationFrame(() => {
-        group.charts.forEach((otherChart, otherId) => {
-          if (otherId !== chartId) {
-            try {
-              otherChart.timeScale().setVisibleLogicalRange(range);
-            } catch {
-              // Chart may be disposed
-            }
+    requestAnimationFrame(() => {
+      group.charts.forEach((otherChart, otherId) => {
+        if (otherId !== chartId) {
+          try {
+            otherChart.timeScale().setVisibleLogicalRange(range);
+          } catch {
+            // Chart may be disposed
           }
-        });
-        group.syncing = false;
+        }
       });
+      group.syncing = false;
     });
+  };
+  chart.timeScale().subscribeVisibleLogicalRangeChange(timeScaleHandler);
 
   // Subscribe to crosshair moves
-  const crosshairUnsub = chart.subscribeCrosshairMove((param) => {
+  const crosshairHandler = (param: { time?: unknown; point?: { x: number; y: number } }) => {
     if (group.syncing) return;
 
     if (!param.time) {
@@ -85,22 +84,14 @@ export function addChartToGroup(
     }
 
     // Propagate crosshair position (time only — price differs per chart)
-    group.charts.forEach((otherChart, otherId) => {
-      if (otherId !== chartId && param.point) {
-        try {
-          // We can only sync time, not price (different scales)
-          // The setCrosshairPosition API requires a series reference,
-          // so we just sync the time scale position
-        } catch {
-          // Chart may be disposed
-        }
-      }
-    });
-  });
+    // The setCrosshairPosition API requires a series reference,
+    // so we just sync the time scale position
+  };
+  chart.subscribeCrosshairMove(crosshairHandler);
 
   const cleanup = () => {
-    timeScaleUnsub();
-    crosshairUnsub();
+    chart.timeScale().unsubscribeVisibleLogicalRangeChange(timeScaleHandler);
+    chart.unsubscribeCrosshairMove(crosshairHandler);
     group.charts.delete(chartId);
     group.cleanups.delete(chartId);
   };

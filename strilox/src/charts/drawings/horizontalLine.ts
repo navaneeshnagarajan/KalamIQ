@@ -3,7 +3,7 @@
  * Used for support/resistance levels, SL, targets, ORB range markers.
  */
 
-import type { IChartApi, ISeriesApi, CreatePriceLineOptions } from "lightweight-charts";
+import type { ISeriesApi, CreatePriceLineOptions } from "lightweight-charts";
 import type { DrawingLevel } from "../../types/chart";
 
 /** Internal tracking of price lines */

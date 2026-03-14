@@ -51,7 +51,7 @@ def _fetch_chain_iv(
 
     Returns DataFrame with columns: strike, ce_iv, pe_iv, ce_ltp, pe_ltp.
     """
-    client = OpenAlgoAPI(host_url=host, api_key=apikey)
+    client = OpenAlgoAPI(api_key=apikey, host=host)
     expiry_api = _expiry_to_api_format(expiry_date)
 
     response = client.optionchain(

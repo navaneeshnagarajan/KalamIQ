@@ -7,29 +7,23 @@ import { useTradingStore } from "../store/tradingStore";
 import { usePositionStore } from "../store/positionStore";
 import { useSettingsStore } from "../store/settingsStore";
 import { useOpenAlgoREST } from "../hooks/useOpenAlgoREST";
-import { getOptionExchange } from "../utils/symbols";
-import { roundToLot, getLotSize, formatINR } from "../utils/formatting";
+import { roundToLot, formatINR } from "../utils/formatting";
 import { playOrderPlaced, playOrderRejected } from "../utils/sound";
 import { OrderConfirmDialog } from "./OrderConfirmDialog";
 
 export function QuickActions() {
   const underlying = useTradingStore((s) => s.underlying);
-  const ceSymbol = useTradingStore((s) => s.ceSymbol);
-  const peSymbol = useTradingStore((s) => s.peSymbol);
   const canTrade = useTradingStore((s) => s.canTrade);
-  const product = useTradingStore((s) => s.product);
   const tradingEnabled = useTradingStore((s) => s.tradingEnabled);
 
   const positions = usePositionStore((s) => s.positions);
   const totalMtm = usePositionStore((s) => s.totalMtm);
-  const netPnl = usePositionStore((s) => s.netPnl);
 
   const confirmCloseAll = useSettingsStore((s) => s.confirmCloseAll);
   const confirmCancelAll = useSettingsStore((s) => s.confirmCancelAll);
   const soundEnabled = useSettingsStore((s) => s.soundEnabled);
 
   const { placeSmartOrder, cancelAllOrders, closePosition } = useOpenAlgoREST();
-  const exchange = getOptionExchange(underlying);
 
   const [slPrice, setSlPrice] = useState("");
   const [targetPrice, setTargetPrice] = useState("");

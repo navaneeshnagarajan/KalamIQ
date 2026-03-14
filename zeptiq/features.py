@@ -143,7 +143,7 @@ class FeatureEngineer:
         
         # Replace inf with nan, then ffill, then bfill to prevent data leakage in training
         df_feat = df_feat.replace([np.inf, -np.inf], np.nan)
-        df_feat = df_feat.fillna(method='ffill').fillna(method='bfill')
+        df_feat = df_feat.ffill().bfill()
         df_feat = df_feat.fillna(0) # any remaining NaNs to 0
         
         return df_feat

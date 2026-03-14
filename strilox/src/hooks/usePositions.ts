@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useOpenAlgoREST } from "./useOpenAlgoREST";
 import { usePositionStore } from "../store/positionStore";
 import { useTradingStore } from "../store/tradingStore";
-import { CONFIG, isMarketOpen } from "../config";
+import { CONFIG } from "../config";
 
 export function usePositions() {
   const {

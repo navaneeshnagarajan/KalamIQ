@@ -6,6 +6,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createChart,
+  CandlestickSeries,
+  LineSeries,
+  HistogramSeries,
   ColorType,
   CrosshairMode,
   LineStyle,
@@ -14,7 +17,7 @@ import {
   type CandlestickData as LWCandlestickData,
   type Time,
 } from "lightweight-charts";
-import type { ChartRole, TimeInterval } from "../types/chart";
+import type { ChartRole } from "../types/chart";
 import type { OHLCV } from "../types/market";
 import { useChartStore } from "../store/chartStore";
 import { useChartSync } from "../hooks/useChartSync";
@@ -107,7 +110,7 @@ export function ChartPanel({
     });
 
     // Candlestick series
-    const candleSeries = chart.addCandlestickSeries({
+    const candleSeries = chart.addSeries(CandlestickSeries, {
       upColor: "#00c853",
       downColor: "#ff1744",
       borderUpColor: "#00c853",
@@ -117,7 +120,7 @@ export function ChartPanel({
     });
 
     // Volume series
-    const volumeSeries = chart.addHistogramSeries({
+    const volumeSeries = chart.addSeries(HistogramSeries, {
       priceFormat: { type: "volume" },
       priceScaleId: "volume",
     });
@@ -264,7 +267,7 @@ export function ChartPanel({
       // VWAP
       if (indicators.vwap.enabled) {
         const vwapData = computeVWAP(data);
-        const series = chart.addLineSeries({
+        const series = chart.addSeries(LineSeries, {
           color: indicators.vwap.color,
           lineWidth: indicators.vwap.lineWidth as 1 | 2 | 3 | 4,
           priceLineVisible: false,
@@ -278,7 +281,7 @@ export function ChartPanel({
       if (indicators.ema.enabled) {
         const period = indicators.ema.params.period ?? 20;
         const emaData = computeEMA(data, period);
-        const series = chart.addLineSeries({
+        const series = chart.addSeries(LineSeries, {
           color: indicators.ema.color,
           lineWidth: indicators.ema.lineWidth as 1 | 2 | 3 | 4,
           priceLineVisible: false,
@@ -293,7 +296,7 @@ export function ChartPanel({
         const period = indicators.supertrend.params.period ?? 10;
         const multiplier = indicators.supertrend.params.multiplier ?? 3;
         const stData = computeSupertrend(data, period, multiplier);
-        const series = chart.addLineSeries({
+        const series = chart.addSeries(LineSeries, {
           color: indicators.supertrend.color,
           lineWidth: indicators.supertrend.lineWidth as 1 | 2 | 3 | 4,
           priceLineVisible: false,
@@ -315,7 +318,7 @@ export function ChartPanel({
         const stdDev = indicators.bollingerBands.params.stdDev ?? 2;
         const bbData = computeBollingerBands(data, period, stdDev);
 
-        const middleSeries = chart.addLineSeries({
+        const middleSeries = chart.addSeries(LineSeries, {
           color: indicators.bollingerBands.color,
           lineWidth: indicators.bollingerBands.lineWidth as 1 | 2 | 3 | 4,
           priceLineVisible: false,
@@ -324,7 +327,7 @@ export function ChartPanel({
         middleSeries.setData(bbData.middle.map((d) => ({ time: d.time as Time, value: d.value })));
         indicatorSeriesRefs.current.set("bb_middle", middleSeries);
 
-        const upperSeries = chart.addLineSeries({
+        const upperSeries = chart.addSeries(LineSeries, {
           color: indicators.bollingerBands.color,
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
@@ -334,7 +337,7 @@ export function ChartPanel({
         upperSeries.setData(bbData.upper.map((d) => ({ time: d.time as Time, value: d.value })));
         bbUpperRef.current = upperSeries;
 
-        const lowerSeries = chart.addLineSeries({
+        const lowerSeries = chart.addSeries(LineSeries, {
           color: indicators.bollingerBands.color,
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,

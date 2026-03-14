@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 import { CONFIG, isMarketOpen } from "../config";
-import type { OptionType, Underlying } from "../types/market";
+import type { Underlying } from "../types/market";
 import type { ProductType } from "../types/order";
 import { buildOptionSymbol, getStrikeStep, roundToStrike } from "../utils/symbols";
 import { getLotSize, lotsToQty } from "../utils/formatting";
@@ -117,7 +117,6 @@ export const useTradingStore = create<TradingState>((set, get) => {
 
     setUnderlying: (underlying) => {
       set((state) => {
-        const lotSize = getLotSize(underlying);
         const qty = lotsToQty(state.lots, underlying);
         const strike = roundToStrike(state.spotPrice || state.strike, underlying);
         const syms = buildSymbols(underlying, state.expiry, strike);

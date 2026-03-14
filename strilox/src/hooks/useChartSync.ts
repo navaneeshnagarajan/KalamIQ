@@ -8,11 +8,6 @@ import { useCallback, useEffect, useRef } from "react";
 import type { IChartApi, LogicalRange, MouseEventParams } from "lightweight-charts";
 import { useChartStore } from "../store/chartStore";
 
-interface ChartRef {
-  id: string;
-  chart: IChartApi;
-}
-
 /** Shared registry of all chart instances */
 const chartRegistry: Map<string, IChartApi> = new Map();
 
@@ -105,21 +100,21 @@ export function useChartSync() {
       registerChart(id, chart);
 
       // Subscribe to time scale changes
-      const timeScaleUnsub = chart
-        .timeScale()
-        .subscribeVisibleLogicalRangeChange((range) => {
-          syncTimeScale(id, range);
-        });
+      const timeScaleHandler = (range: LogicalRange | null) => {
+        syncTimeScale(id, range);
+      };
+      chart.timeScale().subscribeVisibleLogicalRangeChange(timeScaleHandler);
 
       // Subscribe to crosshair moves
-      const crosshairUnsub = chart.subscribeCrosshairMove((param) => {
+      const crosshairHandler = (param: MouseEventParams) => {
         syncCrosshair(id, param);
-      });
+      };
+      chart.subscribeCrosshairMove(crosshairHandler);
 
       // Return cleanup function
       return () => {
-        timeScaleUnsub();
-        crosshairUnsub();
+        chart.timeScale().unsubscribeVisibleLogicalRangeChange(timeScaleHandler);
+        chart.unsubscribeCrosshairMove(crosshairHandler);
         unregisterChart(id);
       };
     },

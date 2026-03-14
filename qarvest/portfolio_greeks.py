@@ -63,7 +63,7 @@ class PortfolioAnalyzer:
         self.host = openalgo_host.rstrip("/")
         self.api_key = openalgo_api_key
         self.rfr = risk_free_rate
-        self.client = OpenAlgoAPI(host_url=self.host, api_key=self.api_key)
+        self.client = OpenAlgoAPI(api_key=self.api_key, host=self.host)
 
     # ------------------------------------------------------------------
     # Position fetching

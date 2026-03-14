@@ -10,7 +10,6 @@ import { parseOptionSymbol } from "../utils/symbols";
 
 export function PositionStrip() {
   const positions = usePositionStore((s) => s.positions);
-  const totalMtm = usePositionStore((s) => s.totalMtm);
   const netPnl = usePositionStore((s) => s.netPnl);
   const openPositionCount = usePositionStore((s) => s.openPositionCount);
   const underlying = useTradingStore((s) => s.underlying);

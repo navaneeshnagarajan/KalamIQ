@@ -31,7 +31,7 @@ export function PositionTable() {
 
       setClosingSymbol(symbol);
       try {
-        const resp = await closePosition(symbol, exchange, product);
+        await closePosition(symbol, exchange, product);
         if (soundEnabled) playOrderPlaced();
       } catch {
         if (soundEnabled) playOrderRejected();

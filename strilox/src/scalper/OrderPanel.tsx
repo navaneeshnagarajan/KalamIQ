@@ -9,7 +9,7 @@ import { useSettingsStore } from "../store/settingsStore";
 import { useOpenAlgoREST } from "../hooks/useOpenAlgoREST";
 import { CONFIG, isMarketOpen } from "../config";
 import { getOptionExchange } from "../utils/symbols";
-import { formatINRDecimal, getLotSize, qtyToLots } from "../utils/formatting";
+import { formatINRDecimal, getLotSize } from "../utils/formatting";
 import { playOrderPlaced, playOrderRejected } from "../utils/sound";
 import { OrderConfirmDialog } from "./OrderConfirmDialog";
 

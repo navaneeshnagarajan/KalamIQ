@@ -10,7 +10,6 @@ import { useOpenAlgoREST } from "../hooks/useOpenAlgoREST";
 import { useTradingStore } from "../store/tradingStore";
 import { usePositionStore } from "../store/positionStore";
 import { useSettingsStore } from "../store/settingsStore";
-import { CONFIG, isMarketOpen } from "../config";
 import { getOptionExchange } from "../utils/symbols";
 import { roundToLot } from "../utils/formatting";
 import { playOrderPlaced, playOrderRejected } from "../utils/sound";

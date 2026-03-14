@@ -3,7 +3,7 @@
  * Renders as a centered overlay with backdrop blur.
  */
 
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 interface OrderConfirmDialogProps {
   title: string;
