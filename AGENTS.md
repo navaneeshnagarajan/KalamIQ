@@ -181,8 +181,12 @@ Agents MUST identify themselves in DEVLOG entries:
 | qarvest/iv_surface | ✅ Built | Week 2 |
 | qarvest/screener | ✅ Built | Week 2 |
 | qarvest/payoff | ✅ Built | Week 2 |
-| zeptiq/features | ❌ Not built | Week 10 |
-| zeptiq/lgbm_signal | ❌ Not built | Week 10 |
-| strilox/ | ❌ Not built (spec ready) | Week 7-9 |
-| algomirror/ | ❌ Not built | Week 16 |
-| zeptiq/finrl_agent | ❌ Not built | Week 19 |
+| zeptiq/features | ✅ Built + tested | Week 3 |
+| zeptiq/lgbm_signal | ✅ Built + tested | Week 3 |
+| zeptiq/rag_pipeline | ✅ Built + tested | Week 3 |
+| zeptiq/chronos_forecast | ✅ Built + tested (17/17 tests) | Week 3 |
+| zeptiq/finrl_agent | ✅ Built + tested (17/17 tests) | Week 3 |
+| strilox/ | ✅ Built (51 files, React 19 + Vite + TS) | Week 3 |
+| algomirror/ | ✅ Built (Flask, port 8000) | Week 3 |
+| data/historify | ✅ Built (DuckDB + Parquet) | Week 3 |
+| qarvest/portfolio_greeks | ✅ Built | Week 3 |

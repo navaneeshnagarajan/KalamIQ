@@ -418,3 +418,50 @@ python3 data/dhan_downloader.py --output /data/options_history/
 ### What is Next
 - Mac: test with real Ollama and GPU-backed models
 - Week 7-9: start Strilox React scalping terminal
+
+---
+
+## 2026-03-15 00:30 IST | Nitro | Claude Code (Opus 4.6) | Build all remaining modules — strilox, algomirror, historify, portfolio_greeks
+
+### Created: strilox/ — Full React 19 Scalping Terminal (51 files)
+- **Tech stack:** React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS 4 + Zustand 5 + TradingView Lightweight Charts v5
+- **Charts (8 files):** ChartPanel.tsx (single LW chart), ChartGrid.tsx (responsive 3-panel CE|Spot|PE), ChartSync.ts, 4 indicators (VWAP, EMA, Supertrend, Bollinger Bands), horizontalLine drawing
+- **Scalper (5 files):** OrderPanel.tsx (Buy/Sell CE/PE), QuickActions.tsx (25/50/75/100% exits), KeyboardTrader.tsx (all keyboard shortcuts), PositionStrip.tsx, OrderConfirmDialog.tsx
+- **Option Chain (4 files):** OptionChain.tsx (full Greeks table), StraddleView.tsx, StrikeSelector.tsx, OIHighlighter.tsx
+- **Positions (4 files):** PositionTable.tsx (live MTM), OrderBook.tsx, TradeBook.tsx, FundsBar.tsx
+- **Hooks (6 files):** useOpenAlgoREST, useOpenAlgoWS (3 modes), useChartSync, useKeyboardShortcuts, useOptionChain, usePositions
+- **Stores (4 files):** tradingStore, positionStore, chartStore, settingsStore (Zustand + localStorage)
+- **Types (4 files):** openalgo.ts, market.ts, order.ts, chart.ts
+- **Utils (4 files):** symbols.ts (NSE format), greeks.ts (Black-76), formatting.ts (INR), sound.ts (Web Audio)
+- **Config (7 files):** package.json, vite.config.ts, tsconfig*.json, tailwind.config.ts, index.html, .env.example
+- Safety: trading toggle (Space), confirmation dialogs (F6/F7), qty limits, market hours check, daily loss limit
+- All orders through OpenAlgo placesmartorder with strategy tag "Strilox"
+
+### Created: algomirror/ — Multi-Account Order Router (8 files)
+- **app.py:** Flask on port 8000, 5 endpoints (/mirror/order, /mirror/closeall, /mirror/status, /mirror/positions, /mirror/accounts)
+- **mirror.py:** MirrorEngine with ThreadPoolExecutor for parallel order placement, per-account multiplier, 1 retry, rate-limit delay
+- **config.py:** AccountStore with thread-safe (RLock) JSON-backed CRUD
+- **models.py:** Account, MirrorSignal, MirrorResult dataclasses
+- Self-mirror guard, strategy tag preservation, qty = floor(source_qty × multiplier)
+
+### Created: data/historify/ — DuckDB + Parquet Manager (5 files)
+- **db.py:** HistorifyDB class — 3 tables (market_data 15 cols, symbol_metadata, download_jobs), indexed for predicate pushdown
+- import_parquet(), import_dataframe(), query_ohlcv() with time_bucket aggregation, query_options(), query_chain(), export_parquet() with Hive partitioning + ZSTD
+- **partitioner.py:** PyArrow partition/merge/validate utilities
+- **cli.py:** 5 subcommands (import, export, query, info, partition)
+
+### Created: qarvest/portfolio_greeks.py — Portfolio Risk Analyzer
+- PortfolioAnalyzer class with OpenAlgo integration
+- compute_portfolio_greeks(), theta_decay_curve(), delta_exposure_at(), var_estimate() (delta-gamma parametric), scenario_pnl(), max_loss(), margin_utilization(), risk_summary()
+- CLI: `python -m qarvest.portfolio_greeks --host URL --apikey KEY`
+
+### Verification
+- All Python modules import cleanly (algomirror, historify, portfolio_greeks)
+- Installed duckdb + pyarrow dependencies
+- AGENTS.md build status updated — all modules now ✅
+
+### What's Next
+- Mac: test all new modules, npm install + build strilox
+- Mac: verify strilox connects to OpenAlgo via VPN
+- Ubuntu: deploy after Mac confirms
+- All architecture modules now built — platform is code-complete
