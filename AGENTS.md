@@ -167,13 +167,22 @@ Agents MUST identify themselves in DEVLOG entries:
 | Module | Status | When |
 |--------|--------|------|
 | openalgo | ✅ Running (upstream, unmodified) | Week 1 |
-| infra/auto_login | ✅ Built (needs testing on Mac, deploy on Ubuntu) | Week 2 |
-| data/dhan_downloader | ✅ Built (needs testing on Mac, deploy on Ubuntu) | Week 2 |
-| thetakine/base + straddle_v1 | ✅ Built (needs testing on Mac) | Week 2 |
-| alerts/telegram_bot | ✅ Built (needs testing on Mac, deploy on Ubuntu) | Week 2 |
-| qarvest/screener | ❌ Not built | Week 3 |
+| infra/auto_login | ✅ Built + tested on Mac | Week 2 |
+| infra/check_session | ✅ Built | Week 2 |
+| infra/deploy.sh | ✅ Built | Week 2 |
+| data/dhan_downloader | ✅ Built + tested on Mac | Week 2 |
+| data/jugaad_fetcher | ✅ Built | Week 2 |
+| thetakine/base + straddle_v1 | ✅ Built + tested on Mac | Week 2 |
+| thetakine/strangle_oi | ✅ Built | Week 2 |
+| thetakine/orb_scalp | ✅ Built | Week 2 |
+| thetakine/regime_detector | ✅ Built | Week 2 |
+| alerts/telegram_bot | ✅ Built + tested on Mac | Week 2 |
+| qarvest/greeks | ✅ Built | Week 2 |
+| qarvest/iv_surface | ✅ Built | Week 2 |
+| qarvest/screener | ✅ Built | Week 2 |
+| qarvest/payoff | ✅ Built | Week 2 |
 | zeptiq/features | ❌ Not built | Week 10 |
 | zeptiq/lgbm_signal | ❌ Not built | Week 10 |
-| strilox/ | ❌ Not built | Week 7-9 |
+| strilox/ | ❌ Not built (spec ready) | Week 7-9 |
 | algomirror/ | ❌ Not built | Week 16 |
 | zeptiq/finrl_agent | ❌ Not built | Week 19 |

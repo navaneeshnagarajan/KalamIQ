@@ -298,3 +298,57 @@ python3 data/dhan_downloader.py --output /data/options_history/
 - Download Dhan data on Ubuntu → run first backtest with real Parquet data
 - Build more strategies: strangle_oi.py, orb_scalp.py
 - Build alerts/telegram_bot.py (Week 2 Task 5)
+
+---
+
+## 2026-03-14 14:00 IST | Nitro | Claude Code (Opus 4.6) | Week 2 — Build all remaining modules
+
+### Created: infra/check_session.py
+- Session health check for 9:10 AM cron (5 min before market open)
+- Checks OpenAlgo reachability + API key validity + broker session
+- Optional Telegram alert on failure (TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID)
+- Same holiday/weekend skip pattern as auto_login.py
+
+### Created: infra/deploy.sh
+- Simple Ubuntu deployment script: git pull + restart OpenAlgo
+
+### Created: thetakine/strangle_oi.py — OI-Based Short Strangle
+- Entry 9:45 AM, sells OTM CE+PE at highest-OI strikes via optionchain API
+- Fallback: ATM+200/ATM-200 (NIFTY), ATM+300/ATM-300 (BANKNIFTY)
+- Adjustment: close leg if premium doubles, re-enter further OTM
+- Max 2 adjustments/day, exit 3:20 PM
+- Full backtest mode with Sharpe/DD/PF
+
+### Created: thetakine/orb_scalp.py — Opening Range Breakout Scalper
+- ORB window 9:15-9:30 AM, tracks high/low of first 15 minutes
+- Buys ATM CE on breakout above, ATM PE on breakdown below
+- One entry per day, target 50% of ORB range, SL 30% premium drop
+- Forced exit 2:30 PM
+
+### Created: thetakine/regime_detector.py — Market Regime Classifier
+- Standalone classifier (not a strategy), returns Regime enum
+- TRENDING_UP/DOWN, RANGEBOUND, VOLATILE based on VIX + ADX + PCR thresholds
+- 14-period ADX calculator with Wilder's smoothing
+- Live mode (fetches VIX/PCR from OpenAlgo) + backtest mode
+
+### Created: qarvest/ module (4 files)
+- **greeks.py**: Black-76 Greeks via py_vollib (delta/gamma/theta/vega/rho/IV), portfolio aggregation
+- **iv_surface.py**: 3D IV surface + 2D IV smile plots via Plotly, fetches from OpenAlgo optionchain
+- **screener.py**: OI spurts, PCR, IV rank (percentile vs history), max pain, FII/DII data
+- **payoff.py**: Multi-leg payoff diagrams with breakevens, max profit/loss, Plotly charts, straddle + iron condor convenience functions
+
+### Created: data/jugaad_fetcher.py — NSE Data Fetcher
+- NSEFetcher class with 7 methods: live_option_chain, live_index_quote, historical_index, historical_fno, download_bhavcopy, fii_dii_activity, nse_holidays
+- 3-second rate limiting between NSE requests to avoid IP blocks
+- Retry logic with exponential backoff
+- CLI entry point with all actions
+
+### Verification
+- All 10 new modules import cleanly (tested on Nitro)
+- Syntax validation passed for all files
+
+### What's Next
+- Mac: test all new modules, push fixes
+- Ubuntu: deploy after Mac confirms
+- Week 3+: zeptiq AI/ML engine (features.py, lgbm_signal.py)
+- Week 7-9: strilox React scalping terminal (spec ready)
