@@ -104,6 +104,70 @@ Format:
 
 ---
 
+## 2026-03-13 18:30 IST | Nitro | Claude Code | Week 2 Task 1 — infra/auto_login.py
+
+### Created: infra/auto_login.py
+- Dhan TOTP auto-login script using pyotp
+- Calls `POST https://auth.dhan.co/app/generateAccessToken` with client_id, pin, totp
+- TOTP timing edge case: waits if <5 seconds left in 30-second period
+- 3 retries with 30-second intervals on failure
+- Skips weekends + NSE holidays (via jugaad-data `NSELive().holiday_list()`)
+- Updates OpenAlgo .env (`BROKER_API_KEY = 'clientid:::apikey'`) with fresh token
+- Restarts OpenAlgo systemd service after token update
+- All credentials from environment variables (DHAN_TOTP_SECRET, DHAN_CLIENT_ID, DHAN_PIN)
+- Logs to stdout (cron redirects to /var/log/trading/login.log)
+
+### Deploy on Ubuntu
+```bash
+cd ~/KalamIQ && git pull
+sudo mkdir -p /var/log/trading && sudo chown navaneesh:navaneesh /var/log/trading
+
+# Set env vars (add to ~/.bashrc or /etc/environment or cron MAILTO):
+export DHAN_TOTP_SECRET="base32_secret_from_2fa_qr_code"
+export DHAN_CLIENT_ID="your_dhan_client_id"
+export DHAN_PIN="your_6digit_pin"
+
+# Add cron:
+crontab -e
+# 30 8 * * 1-5 DHAN_TOTP_SECRET=xxx DHAN_CLIENT_ID=xxx DHAN_PIN=xxx cd ~/KalamIQ && python3 infra/auto_login.py >> /var/log/trading/login.log 2>&1
+```
+
+### What's next
+- Deploy + test on Ubuntu with sandbox credentials
+- Build infra/check_session.py (health check at 9:10 AM)
+- Task 2: data/dhan_downloader.py
+
+---
+
+## 2026-03-13 11:55 IST | Nitro | Antigravity | Week 2 Task 2 — data/dhan_downloader.py
+
+### Created: data/dhan_downloader.py
+- Dhan API to fetch rolling options (POST /v2/charts/rollingoption)
+- Implemented rate limiting structure (100K requests/day loop checking)
+- Saves 5-year data into Pandas and writes to Hive-partitioned Parquet files
+- Uses pyarrow and ZSTD compression for DuckDB compatibility
+- Features checkpoints save mechanism to pause/resume interrupted downloads
+
+### Deploy on Ubuntu
+```bash
+cd ~/KalamIQ && git pull
+source ~/openalgo/.venv/bin/activate
+python3 data/dhan_downloader.py --output /data/options_history/
+```
+
+### What's next
+- Install required openchart and optionlab libraries
+- Begin first ThetaKine strategy backtest (ATM straddle)
+
+---
+
+## 2026-03-13 15:08 IST | Mac | Antigravity | Added Import Tests
+- What was done: Created `tests/test_imports.py` to continuously verify all KalamIQ modules can be imported without errors. Installed missing dependencies.
+- What was changed: Created `tests/` directory with `__init__.py` and testing logic for `infra.auto_login`, `data.dhan_downloader`, `thetakine.base`, `thetakine.straddle_v1`, and `alerts.telegram_bot`.
+- What's next: Keep continuing Ubuntu deployment for previously built modules or start working on new logic.
+
+---
+
 ## 2026-03-13 15:10 IST | Mac | Claude Code | Week 2 Code Review — All 4 modules tested and fixed
 
 ### Files Reviewed & Fixed
@@ -165,7 +229,72 @@ Format:
 
 ---
 
-## 2026-03-13 15:08 IST | Mac | Antigravity | Added Import Tests
-- What was done: Created `tests/test_imports.py` to continuously verify all KalamIQ modules can be imported without errors. Installed missing dependencies.
-- What was changed: Created `tests/` directory with `__init__.py` and testing logic for `infra.auto_login`, `data.dhan_downloader`, `thetakine.base`, `thetakine.straddle_v1`, and `alerts.telegram_bot`.
-- What's next: Keep continuing Ubuntu deployment for previously built modules or start working on new logic.
+## 2026-03-13 20:00 IST | Mac | Claude Code (Opus 4.6) | Code Review + Strilox Architecture Spec
+
+### Reviewed: infra/auto_login.py (from Windows)
+- **Status: LGTM** — clean, well-structured, production-ready
+- TOTP timing safety margin handles edge case where code expires mid-request
+- Holiday check via jugaad-data with graceful fallback
+- Retry loop (3x, 30s intervals) is reasonable
+- Credentials from env vars only — no hardcoded secrets
+- Note: uses `date | None` union syntax (Python 3.10+ only, fine for Ubuntu 3.12)
+
+### Reviewed: data/dhan_downloader.py (from Windows)
+- **Status: Functional, minor issues flagged for Ubuntu testing**
+- Timestamp parsing (line 139): fragile `pd.to_datetime` guess logic — needs testing against real Dhan API responses
+- Rate limiting: 50ms sleep is below Dhan's 10 req/sec limit (should be 100ms+)
+- Checkpointing empty responses: permanently skips windows with no data — could miss transient API failures
+- Only NIFTY + BANKNIFTY targets — blueprint calls for FINNIFTY + SENSEX too (minor, add later)
+- Hive-partitioned Parquet with ZSTD compression is correct for DuckDB
+
+### Created: strilox/README.md — Architecture Specification
+- Tech stack: React 19 + Vite 6 + TypeScript 5.7 + TradingView Lightweight Charts v5 + PineTS + Zustand + Tailwind
+- Full directory tree: 7 source modules (charts, scalper, optionchain, positions, hooks, store, types/utils)
+- Data flow: OpenAlgo REST/WS → hooks → Zustand stores → UI
+- 14 REST endpoints mapped, 3 WebSocket modes documented
+- 16 keyboard shortcuts, screen layout mockup, responsive breakpoints
+- Chart synchronization via LW Charts v5 subscribeTimeScaleChange + subscribeCrosshairMove
+- 8 safety mechanisms, 15-step implementation order, env vars template
+
+### What's Next
+- Deploy + test auto_login.py on Ubuntu with Dhan sandbox credentials
+- Build infra/check_session.py (health check at 9:10 AM)
+- Test dhan_downloader.py against real Dhan API on Ubuntu
+- Strilox build begins Weeks 7-9 — spec is ready
+
+---
+
+## 2026-03-13 21:30 IST | Nitro | Claude Code (Opus 4.6) | Week 2 Task 3 — thetakine/base.py + straddle_v1.py
+
+### Created: thetakine/base.py — Abstract BaseStrategy
+- `StrategyConfig` dataclass: symbol, exchange, product_type, lot_size, max_rolls, entry_time, exit_time, risk_params, OpenAlgo host/key
+- `RiskParams` dataclass: max_loss_per_day, max_loss_per_trade, max_position_value, trailing_sl_points
+- `BacktestResult` dataclass: total_trades, winners, losers, gross_pnl, net_pnl, max_drawdown, sharpe_ratio, win_rate, profit_factor, daily_pnl series
+- `Trade` dataclass: timestamp, symbol, action, quantity, price, order_id, tag
+- `BaseStrategy` abstract class with:
+  - `entry()`, `adjust()`, `exit()` — abstract methods
+  - `backtest(df)` — abstract, accepts Dhan Parquet DataFrame
+  - `run_live()` — full session loop (entry → adjust → exit) with poll interval
+  - `place_order()` — wraps OpenAlgo `placesmartorder`
+  - `close_all()` — wraps OpenAlgo `closeposition`
+  - `get_spot_price()` — fetches LTP via OpenAlgo quotes
+  - `get_atm_strike()` — rounds spot to nearest strike interval
+- `is_trading_day()` — skips weekends + NSE holidays via jugaad-data (graceful fallback)
+- IST timezone via `zoneinfo.ZoneInfo("Asia/Kolkata")`
+
+### Created: thetakine/straddle_v1.py — ATM Short Straddle
+- Inherits `BaseStrategy`, implements all abstract methods
+- Entry: 10:00 AM, sell ATM CE + PE via `placesmartorder` (position_size=-lot_size)
+- Roll trigger: spot moves ±0.4% from entry reference → close both legs, re-enter at new ATM
+- Max 3 rolls/day, forced exit 3:15 PM
+- Live mode: connects to OpenAlgo at configurable host (default http://10.10.10.1:5000)
+- Backtest mode: reads Dhan Parquet DataFrame (timestamp, OHLCV, IV, OI, spot, strike, symbol)
+  - Walks minute bars per day, simulates entry/roll/exit
+  - Computes: Sharpe (annualized sqrt 252), max drawdown, win rate, profit factor
+- CLI: `python -m thetakine.straddle_v1 --mode backtest --data /data/options_history/`
+- CLI: `python -m thetakine.straddle_v1 --mode live --apikey KEY --host http://10.10.10.1:5000`
+
+### What's Next
+- Download Dhan data on Ubuntu → run first backtest with real Parquet data
+- Build more strategies: strangle_oi.py, orb_scalp.py
+- Build alerts/telegram_bot.py (Week 2 Task 5)
