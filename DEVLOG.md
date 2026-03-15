@@ -608,3 +608,35 @@ Ubuntu can now `git pull` and deploy.
 
 ### What's next
 - Ready for further infrastructure setup or strategy iterations.
+
+---
+
+## 2026-03-16 01:45 IST | Ubuntu | Claude Code (Opus 4.6) | Full Project Update — All docs synced, deps installed, tests passing
+
+### Services Verified
+- **OpenAlgo:** Restarted by user (active, HTTP 200, port 5000)
+- **OpenClaw:** Running (RPC OK, port 18789)
+- **WireGuard:** Running (wg0 up)
+- **DDNS:** Running (IP 106.51.153.65)
+
+### Dependencies Installed on Ubuntu
+- `gymnasium` — required for zeptiq/finrl_agent.py tests (was missing)
+- `strilox/node_modules` — npm install complete, 0 TypeScript errors, Vite production build OK (447KB bundle)
+
+### Test Results
+- **24/24 Python tests pass** (excluding test_rag.py — llama_index not installed)
+- **Strilox TypeScript:** 0 errors, production build in 1.48s
+- **23/24 module imports pass** (rag_pipeline still blocked on llama_index)
+
+### Documentation Updated
+- **CLAUDE.md:** Status updated from "Week 1 complete" → "Week 3 complete — platform code-complete". Added new pip packages to installed list.
+- **README.md:** Status section rewritten — Week 1/2/3 all marked complete with summaries. Added "platform code-complete" and "Next" section.
+- **AGENTS.md:** Updated strilox deploy status (npm installed, Vite build OK). Added gymnasium + stable-baselines3 to dependency list.
+- **OPERATIONS_GUIDE.md:** Updated title/date. Week 2+3 tasks marked complete with status tables. Added Week 4+ task list: cron setup, env vars, Dhan data download, backtest, strategy optimization, Strilox polish, live trading readiness.
+
+### What's Next
+- Configure env vars (DHAN_TOTP_SECRET, TELEGRAM_BOT_TOKEN, etc.)
+- Set up cron jobs for auto_login.py (8:30 AM) and check_session.py (9:10 AM)
+- Download Dhan historical data: `python3 data/dhan_downloader.py --output /data/options_history/`
+- Run first backtest: `python -m thetakine.straddle_v1 --mode backtest --data /data/options_history/`
+- Install llama_index + chromadb when ready for RAG pipeline

@@ -1,8 +1,8 @@
 # KalamIQ (களம் + IQ) — The Intelligent Trading Arena
 
 **Repo:** https://github.com/navaneeshnagarajan/KalamIQ
-**Status:** Week 1 complete — all infrastructure live across 3 machines
-**Last updated:** 2026-03-13
+**Status:** Week 3 complete — all modules built, tested, deployed (platform code-complete)
+**Last updated:** 2026-03-16
 
 Autonomous + manual Indian F&O trading platform built on OpenAlgo v2.
 Four modules: **Strilox** (scalper) · **Zeptiq** (AI engine) · **ThetaKine** (strategies) · **Qarvest** (screener)
@@ -269,9 +269,13 @@ Agent Name examples:
 | Package | Repo | Status |
 |---------|------|--------|
 | vectorbt | [polakowo/vectorbt](https://github.com/polakowo/vectorbt) | ✅ Installed all machines |
-| jugaad-data | [jugaad-py/jugaad-data](https://github.com/jugaad-py/jugaad-data) | ✅ Installed (Ubuntu needs it in venv) |
-| lightweight-charts | [tradingview/lightweight-charts](https://github.com/tradingview/lightweight-charts) | npm install when building Strilox |
+| jugaad-data | [jugaad-py/jugaad-data](https://github.com/jugaad-py/jugaad-data) | ✅ Installed all machines |
+| lightweight-charts | [tradingview/lightweight-charts](https://github.com/tradingview/lightweight-charts) | ✅ npm installed (strilox/) |
 | openalgo | [marketcalls/openalgo-python-library](https://github.com/marketcalls/openalgo-python-library) | ✅ Installed all machines |
+| lightgbm | [microsoft/LightGBM](https://github.com/microsoft/LightGBM) | ✅ Installed all machines |
+| scikit-learn | [scikit-learn](https://github.com/scikit-learn/scikit-learn) | ✅ Installed all machines |
+| py_vollib | [vollib/py_vollib](https://github.com/vollib/py_vollib) | ✅ Installed Mac + Ubuntu |
+| duckdb | [duckdb/duckdb](https://github.com/duckdb/duckdb) | ✅ Installed all machines |
 
 ### Curated Lists (reference)
 

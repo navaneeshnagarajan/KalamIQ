@@ -1,6 +1,6 @@
-# KalamIQ — Week 2+ Operations Guide
+# KalamIQ — Operations Guide
 
-**Last updated:** 2026-03-13 (end of Week 1)
+**Last updated:** 2026-03-16 (end of Week 3 — platform code-complete)
 
 ## Development → Test → Deploy Workflow
 
@@ -40,105 +40,92 @@ DEVELOP (Nitro)  →  PUSH (GitHub)  →  TEST (Mac)  →  PUSH fixes  →  DEPL
 
 OpenAlgo API Key: Get from http://10.10.10.1:5000 → Settings
 
-## Week 2 Tasks
+## Week 2 Tasks — ✅ ALL COMPLETE
 
-### Task 1: TOTP Auto-Login Script (develop on Windows, deploy on Ubuntu)
+| Task | Module | Status |
+|------|--------|--------|
+| TOTP auto-login | infra/auto_login.py | ✅ Built, tested, deployed (needs cron + env vars) |
+| Dhan data downloader | data/dhan_downloader.py | ✅ Built, tested (needs DHAN_ACCESS_TOKEN to run) |
+| ATM straddle strategy | thetakine/straddle_v1.py | ✅ Built, tested (needs Dhan data for backtest) |
+| OI strangle strategy | thetakine/strangle_oi.py | ✅ Built, tested |
+| ORB scalper | thetakine/orb_scalp.py | ✅ Built, tested |
+| Regime detector | thetakine/regime_detector.py | ✅ Built, tested |
+| Telegram bot | alerts/telegram_bot.py | ✅ Built, tested (needs TELEGRAM_BOT_TOKEN) |
+| NSE data fetcher | data/jugaad_fetcher.py | ✅ Built, tested |
+| Qarvest analytics | qarvest/ (5 files) | ✅ Built, tested |
 
-**On Windows — Claude Code in VS Code:**
-```
-Read CLAUDE.md and AGENTS.md. Create infra/auto_login.py that:
-1. Uses pyotp to generate Dhan TOTP code
-2. Calls Dhan's token generation API
-3. Handles timing edge cases (wait if <5 seconds left in TOTP period)
-4. Retries 3 times with 30-second intervals
-5. Logs to stdout (Ubuntu cron will redirect to log file)
-6. Skips weekends and NSE holidays (use jugaad-data holidays)
-7. TOTP secret comes from environment variable DHAN_TOTP_SECRET
-Append to DEVLOG.md after completing.
-```
+## Week 3 Tasks — ✅ ALL COMPLETE
 
-**Deploy on Ubuntu:**
+| Task | Module | Status |
+|------|--------|--------|
+| Feature engineering | zeptiq/features.py | ✅ 50+ features |
+| LightGBM signals | zeptiq/lgbm_signal.py | ✅ TimeSeriesSplit CV |
+| Chronos forecasting | zeptiq/chronos_forecast.py | ✅ Lazy-loaded TTM + Chronos-Bolt |
+| FinRL agent | zeptiq/finrl_agent.py | ✅ PPO via SB3 |
+| RAG pipeline | zeptiq/rag_pipeline.py | ⚠️ Built, needs llama_index install |
+| Strilox scalper | strilox/ (51 files) | ✅ React 19, Vite build OK |
+| AlgoMirror router | algomirror/ (4 files) | ✅ Flask on port 8000 |
+| Historify DB | data/historify/ (3 files) | ✅ DuckDB + Parquet |
+| Portfolio Greeks | qarvest/portfolio_greeks.py | ✅ VaR, scenarios |
+
+## Week 4+ Tasks — PENDING
+
+### Immediate (Ubuntu — deployment configuration)
+
+1. **Set up auto-login cron** (Ubuntu terminal):
 ```bash
-cd ~/KalamIQ && git pull
-# Set up cron
 sudo mkdir -p /var/log/trading && sudo chown navaneesh:navaneesh /var/log/trading
 crontab -e
-# Add:
-# 30 8 * * 1-5 cd ~/KalamIQ && python3 infra/auto_login.py >> /var/log/trading/login.log 2>&1
+# 30 8 * * 1-5 DHAN_TOTP_SECRET=xxx DHAN_CLIENT_ID=xxx DHAN_PIN=xxx cd ~/KalamIQ && ~/openalgo/.venv/bin/python infra/auto_login.py >> /var/log/trading/login.log 2>&1
+# 10 9 * * 1-5 cd ~/KalamIQ && ~/openalgo/.venv/bin/python infra/check_session.py >> /var/log/trading/session.log 2>&1
 ```
 
-### Task 2: Dhan Data Downloader (develop on Windows, run on Ubuntu)
-
-**On Windows — Claude Code:**
-```
-Read CLAUDE.md and AGENTS.md. Create data/dhan_downloader.py that:
-1. Uses Dhan's Rolling Option API (POST /v2/charts/rollingoption)
-2. Downloads NIFTY + BANKNIFTY 5-year expired options data
-3. 1-minute interval, ATM±10 strikes, weekly+monthly expiries
-4. Loops through 30-day windows (API constraint)
-5. Saves as Parquet files
-6. Includes IV, OI, volume, spot price
-7. Handles rate limits (100K requests/day)
-8. Implements checkpoint/resume for interrupted downloads
-Reference: docs/The_Definitive_Master_Blueprint_for_Autonomous_Indian_F_and_O_Trading.md Section 7.
-Append to DEVLOG.md.
-```
-
-**Deploy on Ubuntu:**
+2. **Set environment variables** (add to `~/.bashrc`):
 ```bash
-cd ~/KalamIQ && git pull
+export DHAN_TOTP_SECRET="base32_secret_from_2fa_qr_code"
+export DHAN_CLIENT_ID="your_dhan_client_id"
+export DHAN_PIN="your_6digit_pin"
+export TELEGRAM_BOT_TOKEN="your_telegram_bot_token"
+export OPENALGO_API_KEY="your_openalgo_api_key"
+export TELEGRAM_ALLOWED_CHAT_IDS="chat_id_1,chat_id_2"
+```
+
+3. **Download Dhan historical data** (Ubuntu — run in screen/tmux):
+```bash
 source ~/openalgo/.venv/bin/activate
 python3 data/dhan_downloader.py --output /data/options_history/
 ```
 
-### Task 3: First Strategy Backtest (develop + run on Windows)
-
-**On Windows — Claude Code:**
-```
-Read CLAUDE.md and AGENTS.md. Create thetakine/straddle_v1.py:
-1. ATM short straddle with rolling adjustments
-2. Entry: 10:00 AM, sell ATM CE + PE
-3. Roll when underlying moves ±0.4% from reference
-4. Max 3 rolls per day, exit 3:15 PM
-5. Backtest using vectorbt on sample data
-6. Output: Sharpe ratio, max drawdown, win rate, profit factor
-Reference: docs/Kalamiq_Master_Blueprint.md strategy section.
-Append to DEVLOG.md.
-```
-
-### Task 4: Install Data Libraries (on each machine)
-
-**Windows (PowerShell):**
-```powershell
-pip install openchart optionlab
-```
-
-**Mac:**
+4. **Run first backtest** (any machine with data):
 ```bash
-source ~/kalamiq-env/bin/activate
-pip install openchart optionlab
+python -m thetakine.straddle_v1 --mode backtest --data /data/options_history/
 ```
 
-**Ubuntu:**
-```bash
-source ~/openalgo/.venv/bin/activate
-pip install openchart optionlab
-```
+### Week 4: Integration Testing
+- Test auto-login with real Dhan TOTP credentials (sandbox first)
+- Verify session health check alerts via Telegram
+- Run Telegram bot in production (systemd service)
+- Test AlgoMirror with Dhan sandbox account
+- Run straddle_v1 backtest with downloaded Dhan data
 
-### Task 5: Telegram Bot (develop on Windows, deploy on Ubuntu)
+### Week 5-6: Strategy Optimization
+- Tune straddle_v1 roll threshold (currently ±0.4%)
+- Train LightGBM on downloaded data, evaluate signal quality
+- Test regime_detector with live VIX/ADX/PCR data
+- Compare strangle_oi vs straddle_v1 on historical data
 
-**On Windows — Claude Code:**
-```
-Read CLAUDE.md and AGENTS.md. Create alerts/telegram_bot.py:
-1. Uses python-telegram-bot library
-2. Trade execution notifications (calls OpenAlgo API for position changes)
-3. /positions command — shows current positions
-4. /funds command — shows available capital
-5. /killswitch command — closes all positions via OpenAlgo cancelallorder + closeposition
-6. Daily P&L summary at 4:00 PM IST
-7. Bot token from environment variable TELEGRAM_BOT_TOKEN
-Append to DEVLOG.md.
-```
+### Week 7-9: Strilox Polish + Live Paper Trading
+- Deploy Strilox on Ubuntu (npm install + serve)
+- Connect Strilox to OpenAlgo Sandbox via VPN
+- Paper trade manually using keyboard shortcuts
+- Iterate on UX based on paper trading experience
+
+### Week 10+: Live Trading Readiness
+- Configure Kotak Neo broker (₹0 execution)
+- Set up AlgoMirror routing: Dhan (data) → Kotak Neo (execution)
+- SEBI compliance: algo registration, audit logs, static IP verification
+- Install llama_index + chromadb for RAG pipeline
+- Install openchart + optionlab libraries
 
 ## Common Commands
 

@@ -133,9 +133,9 @@ All requests require `{"apikey": "YOUR_OPENALGO_API_KEY"}` in the body.
 
 ## Dependencies
 
-**Python (Ubuntu — ~/openalgo/.venv):** Flask, Flask-RESTX, Flask-SocketIO, gunicorn, eventlet, SQLAlchemy, DuckDB, pyotp, py_vollib, jugaad-data, lightgbm, scikit-learn, pandas, pyarrow, requests, httpx, python-telegram-bot, duckdb, flask
+**Python (Ubuntu — ~/openalgo/.venv):** Flask, Flask-RESTX, Flask-SocketIO, gunicorn, eventlet, SQLAlchemy, DuckDB, pyotp, py_vollib, jugaad-data, lightgbm, scikit-learn, gymnasium, pandas, pyarrow, requests, httpx, python-telegram-bot, duckdb, flask
 
-**Python (not yet installed on Ubuntu):** llama-index, chromadb (for zeptiq/rag_pipeline.py — needs Ollama/LM Studio)
+**Python (not yet installed on Ubuntu):** llama-index, chromadb (for zeptiq/rag_pipeline.py — needs Ollama/LM Studio), stable-baselines3 (for FinRL training)
 
 **Python (all machines — trading):** openalgo, jugaad-data, vectorbt, lightgbm, scikit-learn, stable-baselines3, gymnasium
 
@@ -201,4 +201,4 @@ Agents MUST identify themselves in DEVLOG entries:
 | zeptiq/chronos_forecast | ✅ | ✅ | ✅ | ✅ Ready (lazy-load) | Week 3 |
 | zeptiq/finrl_agent | ✅ | ✅ | ✅ | ✅ Ready (lazy-load) | Week 3 |
 | zeptiq/rag_pipeline | ✅ | ⚠️ | ❌ No llama_index | ❌ Blocked | Week 3 |
-| strilox/ | ✅ | ✅ Build OK | — | ⏳ npm install needed | Week 3 |
+| strilox/ | ✅ | ✅ Build OK | ✅ Build OK | ✅ npm installed, Vite build OK | Week 3 |

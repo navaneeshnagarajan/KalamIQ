@@ -80,15 +80,15 @@ Built for the April 2026 SEBI algo trading framework:
 
 ## Status
 
-**Week 1 ✅ Complete** — All infrastructure operational:
-- OpenAlgo running production-grade (gunicorn, Dhan Sandbox ₹1Cr, first trade placed)
-- OpenClaw gateway with LM Studio backend (Qwen 3.5 9B, 32K context)
-- WireGuard VPN mesh, dual WAN DDNS auto-failover
-- LM Studio on all 3 machines with LM Link
-- Claude Code + VS Code + Antigravity on all 3 machines
-- GitNexus codebase intelligence, fail2ban + UFW security
+**Week 1 ✅** — Infrastructure: OpenAlgo, WireGuard VPN, LM Studio mesh, OpenClaw, dual WAN DDNS, fail2ban + UFW
 
-**Week 2** — Data pipeline (Dhan expired options) + TOTP auto-login + first strategy backtest
+**Week 2 ✅** — TOTP auto-login, Dhan data downloader, ThetaKine strategies (straddle, strangle, ORB, regime detector), Telegram bot, Qarvest analytics (Greeks, IV surface, screener, payoff), jugaad-data NSE fetcher
+
+**Week 3 ✅** — Zeptiq AI/ML (LightGBM, Chronos, FinRL, RAG), Strilox React scalping terminal (51 files), AlgoMirror multi-account router, Historify DuckDB manager, Portfolio Greeks analyzer
+
+**Platform is code-complete** — 35 Python modules + 47 TypeScript files across 8 packages. 23/24 modules import clean on Ubuntu (rag_pipeline blocked on llama_index install).
+
+**Next:** Configure env vars + cron jobs, test strategies against Sandbox, Dhan data download to /data
 
 ## Documentation
 
