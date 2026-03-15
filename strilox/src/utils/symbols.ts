@@ -29,36 +29,37 @@ export function buildWSSymbol(
   return `${exchange}:${symbol}`;
 }
 
-/** Build a spot index symbol for WebSocket (e.g., "NSE:NIFTY 50") */
+/** Build a spot index symbol for WebSocket */
 export function buildSpotWSSymbol(underlying: string): string {
   const spotMap: Record<string, string> = {
-    NIFTY: "NSE:NIFTY 50",
-    BANKNIFTY: "NSE:NIFTY BANK",
-    FINNIFTY: "NSE:NIFTY FIN SERVICE",
-    MIDCPNIFTY: "NSE:NIFTY MID SELECT",
-    SENSEX: "BSE:SENSEX",
-    BANKEX: "BSE:BANKEX",
+    NIFTY: "NSE_INDEX:NIFTY",
+    BANKNIFTY: "NSE_INDEX:BANKNIFTY",
+    FINNIFTY: "NSE_INDEX:FINNIFTY",
+    MIDCPNIFTY: "NSE_INDEX:MIDCPNIFTY",
+    SENSEX: "BSE_INDEX:SENSEX",
+    BANKEX: "BSE_INDEX:BANKEX",
   };
-  return spotMap[underlying] ?? `NSE:${underlying}`;
+  return spotMap[underlying] ?? `NSE_INDEX:${underlying}`;
 }
 
-/** Build the spot symbol for REST API */
+/** Build the spot symbol for REST API (OpenAlgo uses short names on NSE_INDEX) */
 export function buildSpotSymbol(underlying: string): string {
+  // OpenAlgo stores index symbols as-is: NIFTY, BANKNIFTY, FINNIFTY on NSE_INDEX
   const spotMap: Record<string, string> = {
-    NIFTY: "NIFTY 50",
-    BANKNIFTY: "NIFTY BANK",
-    FINNIFTY: "NIFTY FIN SERVICE",
-    MIDCPNIFTY: "NIFTY MID SELECT",
+    NIFTY: "NIFTY",
+    BANKNIFTY: "BANKNIFTY",
+    FINNIFTY: "FINNIFTY",
+    MIDCPNIFTY: "MIDCPNIFTY",
     SENSEX: "SENSEX",
     BANKEX: "BANKEX",
   };
   return spotMap[underlying] ?? underlying;
 }
 
-/** Get the exchange for a spot symbol */
+/** Get the exchange for a spot symbol (OpenAlgo uses NSE_INDEX for indices) */
 export function getSpotExchange(underlying: string): string {
-  if (underlying === "SENSEX" || underlying === "BANKEX") return "BSE";
-  return "NSE";
+  if (underlying === "SENSEX" || underlying === "BANKEX") return "BSE_INDEX";
+  return "NSE_INDEX";
 }
 
 /** Get the exchange for an option symbol */
