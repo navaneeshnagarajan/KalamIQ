@@ -58,6 +58,7 @@ export function ChartPanel({
   const dataRef = useRef<OHLCV[]>([]);
 
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const panelState = useChartStore((s) => s.panels[role]);
   const { setupSync } = useChartSync();
@@ -197,6 +198,7 @@ export function ChartPanel({
         chartRef.current?.timeScale().fitContent();
       } catch (err) {
         console.error(`[ChartPanel:${role}] History load error:`, err);
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load data");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -393,6 +395,15 @@ export function ChartPanel({
             <div className="flex items-center gap-2 text-text-secondary text-sm">
               <div className="w-4 h-4 border-2 border-accent-blue border-t-transparent rounded-full animate-spin" />
               Loading...
+            </div>
+          </div>
+        )}
+        {!loading && error && (
+          <div className="absolute inset-0 flex items-center justify-center bg-surface-0/80 z-10">
+            <div className="text-center px-4">
+              <div className="text-xs text-accent-red font-mono mb-1">No data</div>
+              <div className="text-[10px] text-text-muted max-w-[200px]">{error}</div>
+              <div className="text-[10px] text-text-muted mt-1">Check broker session / master contracts</div>
             </div>
           </div>
         )}

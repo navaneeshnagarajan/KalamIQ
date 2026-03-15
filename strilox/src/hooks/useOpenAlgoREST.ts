@@ -231,16 +231,22 @@ export function useOpenAlgoREST() {
 
   const fetchFunds = useCallback(async (): Promise<Funds> => {
     const body = { apikey: apikey() };
-    const resp = await api.post("funds", { json: body }).json<FundsResponse>();
+    const resp = await api.post("funds", { json: body }).json<{
+      status: string;
+      data?: Record<string, number>;
+    }>();
+
+    // OpenAlgo wraps funds inside a "data" field
+    const d = resp.data ?? {};
 
     return {
-      availableCash: resp.availablecash ?? 0,
-      collateral: resp.collateral ?? 0,
-      m2mUnrealized: resp.m2munrealized ?? 0,
-      m2mRealized: resp.m2mrealized ?? 0,
-      utilisedDebits: resp.utiliseddebits ?? 0,
-      totalMargin: (resp.availablecash ?? 0) + (resp.collateral ?? 0),
-      usedMargin: resp.utiliseddebits ?? 0,
+      availableCash: d.availablecash ?? 0,
+      collateral: d.collateral ?? 0,
+      m2mUnrealized: d.m2munrealized ?? 0,
+      m2mRealized: d.m2mrealized ?? 0,
+      utilisedDebits: d.utiliseddebits ?? 0,
+      totalMargin: (d.availablecash ?? 0) + (d.collateral ?? 0),
+      usedMargin: d.utiliseddebits ?? 0,
     };
   }, []);
 
@@ -268,13 +274,24 @@ export function useOpenAlgoREST() {
       startDate?: string,
       endDate?: string,
     ): Promise<OHLCV[]> => {
+      // Default to last 5 trading days if no dates provided
+      if (!endDate) {
+        const now = new Date();
+        endDate = now.toISOString().slice(0, 10);
+      }
+      if (!startDate) {
+        const start = new Date();
+        start.setDate(start.getDate() - 5);
+        startDate = start.toISOString().slice(0, 10);
+      }
+
       const body: HistoryRequest = {
         apikey: apikey(),
         symbol,
         exchange,
         interval,
-        ...(startDate ? { start_date: startDate } : {}),
-        ...(endDate ? { end_date: endDate } : {}),
+        start_date: startDate,
+        end_date: endDate,
       };
       const resp = await api.post("history", { json: body }).json<HistoryResponse>();
 
