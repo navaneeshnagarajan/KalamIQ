@@ -1,15 +1,16 @@
 /** Strilox configuration — all values from .env with sensible defaults */
 
 export const CONFIG = {
-  /** OpenAlgo REST API base URL */
-  OPENALGO_URL: import.meta.env.VITE_OPENALGO_URL ?? "http://10.10.10.1:5000",
+  /** OpenAlgo REST API base URL (empty = use Vite proxy, avoids CORS) */
+  OPENALGO_URL: import.meta.env.VITE_OPENALGO_URL ?? "",
 
   /** OpenAlgo API key (set in .env, never commit) */
   OPENALGO_API_KEY: import.meta.env.VITE_OPENALGO_API_KEY ?? "",
 
-  /** OpenAlgo WebSocket URL (derived from REST URL) */
+  /** OpenAlgo WebSocket URL (derived from REST URL or current origin) */
   get OPENALGO_WS_URL(): string {
-    const url = new URL(this.OPENALGO_URL);
+    const base = this.OPENALGO_URL || window.location.origin;
+    const url = new URL(base);
     const protocol = url.protocol === "https:" ? "wss:" : "ws:";
     return `${protocol}//${url.host}/ws`;
   },
