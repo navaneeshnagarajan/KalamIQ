@@ -810,11 +810,12 @@ function SetupPage() {
   const back = () => setStep((s) => Math.max(s - 1, 1));
 
   const finish = async () => {
-    // Mark setup complete by writing a sentinel so root won't redirect here again
+    // Mark setup complete — localStorage as reliable fallback
+    localStorage.setItem("kalamiq_setup_completed", "true");
     try {
       await api.put("/settings", { ui: { setup_complete: true } });
     } catch {
-      // non-fatal
+      // non-fatal — localStorage is the primary flag
     }
     await navigate({ to: "/chat" });
   };

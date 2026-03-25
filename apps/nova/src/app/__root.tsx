@@ -116,11 +116,10 @@ function useAuthGuard(pathname: string) {
       try {
         const settings = await api.get<SettingsResponse>("/settings");
         if (cancelled) return;
-        // If openalgo_host is not configured (default/empty), redirect to setup
-        const needsSetup =
-          !settings?.api_keys_configured?.openalgo_api_key &&
-          pathname !== "/setup";
-        if (needsSetup) {
+        // Check setup_completed flag (set by setup wizard step 5)
+        const setupDone = settings?.setup_completed === true ||
+          localStorage.getItem("kalamiq_setup_completed") === "true";
+        if (!setupDone && pathname !== "/setup") {
           await navigate({ to: "/setup" });
           return;
         }

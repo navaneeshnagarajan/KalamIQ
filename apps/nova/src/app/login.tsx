@@ -320,7 +320,7 @@ function LoginForm({ onSwitchToRegister }: LoginFormProps) {
             setError("Invalid email or password. Please try again.");
             break;
           case 422:
-            setError("Please enter a valid email address.");
+            setError("Validation error: check email format and password (12+ characters required).");
             break;
           case 429:
             setError("Too many login attempts. Please wait a moment.");
@@ -503,7 +503,7 @@ function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
   const canSubmit =
     !loading &&
     email.trim().length > 0 &&
-    password.length >= 8 &&
+    password.length >= 12 &&
     password === confirm;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -532,7 +532,7 @@ function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             setError("An account with this email already exists.");
             break;
           case 422:
-            setError("Please enter a valid email address.");
+            setError("Validation error: check email format and password (12+ characters required).");
             break;
           default:
             setError(err.message || "Registration failed. Please try again.");
@@ -601,7 +601,7 @@ function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             name="password"
             autoComplete="new-password"
             required
-            placeholder="Min 8 characters"
+            placeholder="Min 12 characters"
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
