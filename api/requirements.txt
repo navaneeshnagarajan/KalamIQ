@@ -27,6 +27,7 @@ arq>=0.26.0
 # Analytics (Phase 5)
 py_vollib>=1.0.1
 numpy>=1.26.0
+duckdb>=1.0.0
 
 # AI/ML (Phase 6)
 lightgbm>=4.5.0
