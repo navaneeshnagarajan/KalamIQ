@@ -156,6 +156,100 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "basket_order",
+        "description": "Place a basket order with multiple legs atomically. Critical for straddle/strangle CE+PE leg placement. Shows confirmation card.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "orders": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "symbol": {"type": "string", "description": "Trading symbol"},
+                            "exchange": {"type": "string", "default": "NFO"},
+                            "action": {"type": "string", "enum": ["BUY", "SELL"]},
+                            "quantity": {"type": "integer"},
+                            "pricetype": {"type": "string", "enum": ["MARKET", "LIMIT", "SL", "SL-M"], "default": "MARKET"},
+                            "product": {"type": "string", "enum": ["MIS", "NRML", "CNC"], "default": "MIS"},
+                            "price": {"type": "number", "default": 0},
+                            "trigger_price": {"type": "number", "default": 0},
+                        },
+                        "required": ["symbol", "action", "quantity"],
+                    },
+                    "description": "List of order legs",
+                },
+            },
+            "required": ["orders"],
+        },
+    },
+    {
+        "name": "modify_order",
+        "description": "Modify an existing order's price, quantity, or type. Shows confirmation card.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "order_id": {"type": "string", "description": "Order ID to modify"},
+                "symbol": {"type": "string", "description": "Trading symbol"},
+                "side": {"type": "string", "enum": ["BUY", "SELL"]},
+                "quantity": {"type": "integer"},
+                "price": {"type": "number", "description": "New price"},
+                "order_type": {"type": "string", "enum": ["MARKET", "LIMIT", "SL", "SL-M"], "default": "LIMIT"},
+            },
+            "required": ["order_id", "symbol", "side", "quantity", "price"],
+        },
+    },
+    {
+        "name": "cancel_order",
+        "description": "Cancel a specific pending order. Shows confirmation card.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "order_id": {"type": "string", "description": "Order ID to cancel"},
+            },
+            "required": ["order_id"],
+        },
+    },
+    {
+        "name": "get_order_status",
+        "description": "Get the current status of a specific order by order ID.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "order_id": {"type": "string", "description": "Order ID to check"},
+            },
+            "required": ["order_id"],
+        },
+    },
+    {
+        "name": "get_depth",
+        "description": "Get market depth (Level 2 order book) showing top 5 bids and asks for a symbol.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "symbol": {"type": "string", "description": "Trading symbol"},
+                "exchange": {"type": "string", "default": "NSE", "description": "Exchange (NSE, NFO, BSE, etc.)"},
+            },
+            "required": ["symbol"],
+        },
+    },
+    {
+        "name": "get_tradebook",
+        "description": "Get all executed trades for the day.",
+        "input_schema": {
+            "type": "object",
+            "properties": {},
+        },
+    },
+    {
+        "name": "get_holdings",
+        "description": "Get stock holdings (delivery positions).",
+        "input_schema": {
+            "type": "object",
+            "properties": {},
+        },
+    },
     # --- Analytics ---
     {
         "name": "get_greeks",
@@ -370,6 +464,13 @@ TOOL_COMPONENT_MAP: dict[str, str] = {
     "get_strategy_status": "StrategyCard",
     "list_strategies": "StrategyCard",
     "place_order": "TradeConfirmation",
+    "basket_order": "TradeConfirmation",
+    "modify_order": "TradeConfirmation",
+    "cancel_order": "TradeConfirmation",
+    "get_order_status": "OrderBook",
+    "get_depth": "DepthChart",
+    "get_tradebook": "OrderBook",
+    "get_holdings": "PositionTable",
     "close_position": "TradeConfirmation",
     "close_all_positions": "TradeConfirmation",
     "kill_switch": "TradeConfirmation",
@@ -385,6 +486,9 @@ TOOL_COMPONENT_MAP: dict[str, str] = {
 # Trade-sensitive tools that require user confirmation before execution
 CONFIRMATION_REQUIRED_TOOLS = {
     "place_order",
+    "basket_order",
+    "modify_order",
+    "cancel_order",
     "close_position",
     "close_all_positions",
     "kill_switch",
@@ -477,6 +581,29 @@ async def execute_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             data = await _get_orders_impl()
         elif name == "get_funds":
             data = await _get_funds_impl()
+        elif name == "get_order_status":
+            from api.services.broker.openalgo import get_broker
+
+            b = get_broker()
+            data = await b.get_order_status(args.get("order_id", ""))
+        elif name == "get_depth":
+            from api.services.broker.openalgo import get_broker
+
+            b = get_broker()
+            data = await b.get_depth(
+                symbol=args.get("symbol", ""),
+                exchange=args.get("exchange", "NSE"),
+            )
+        elif name == "get_tradebook":
+            from api.services.broker.openalgo import get_broker
+
+            b = get_broker()
+            data = await b.get_tradebook()
+        elif name == "get_holdings":
+            from api.services.broker.openalgo import get_broker
+
+            b = get_broker()
+            data = await b.get_holdings()
         elif name == "get_chart":
             # Chart doesn't need server-side data — rendered live on frontend
             data = {

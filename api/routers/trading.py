@@ -22,9 +22,13 @@ from api.core.database import get_db
 from api.core.rate_limit import rate_limit
 from api.core.redis import get_redis_pool
 from api.models.trading import (
+    BasketOrderRequest,
+    CancelOrderRequest,
     ClosePositionRequest,
     KillSwitchRequest,
+    ModifyOrderRequest,
     PlaceOrderRequest,
+    SplitOrderRequest,
 )
 from api.services.broker.idempotency import IdempotencyLayer
 from api.services.broker.openalgo import get_broker
@@ -306,3 +310,202 @@ async def kill_switch(
         "orders_cancelled": cancel_result,
         "positions_closed": len(close_results),
     }
+
+
+# -------- Phase 7: New OpenAlgo endpoints --------
+
+
+@router.post(
+    "/basket-order",
+    dependencies=[Depends(rate_limit("basket_order", limit=5, window_seconds=60))],
+)
+async def basket_order(
+    req: BasketOrderRequest,
+    user: dict = Depends(get_current_user),
+    db: aiosqlite.Connection = Depends(get_db),
+):
+    """Place a basket order — multiple legs atomically (straddle/strangle CE+PE)."""
+    broker = get_broker()
+    redis = get_redis_pool()
+    idempotency = IdempotencyLayer(redis)
+
+    orders_payload = [
+        {
+            "symbol": leg.symbol,
+            "exchange": leg.exchange,
+            "action": leg.action.value,
+            "quantity": leg.quantity,
+            "pricetype": leg.pricetype.value,
+            "product": leg.product.value,
+            "price": leg.price,
+            "trigger_price": leg.trigger_price,
+            "disclosed_quantity": leg.disclosed_quantity,
+        }
+        for leg in req.orders
+    ]
+
+    async def _do_basket():
+        return await broker.basket_order(orders_payload)
+
+    result = await idempotency.execute(req.idempotency_key, _do_basket)
+
+    await _audit_log(
+        db=db,
+        action="BASKET_ORDER",
+        symbol=",".join(leg.symbol for leg in req.orders),
+        side=",".join(leg.action.value for leg in req.orders),
+        quantity=sum(leg.quantity for leg in req.orders),
+        price=0,
+        order_id=str(result.get("data", {}).get("orderid", "")),
+        source="UI",
+        idempotency_key=req.idempotency_key,
+        request_json=req.model_dump_json(),
+        response_json=json.dumps(result),
+    )
+
+    return {"status": result.get("status", "unknown"), "result": result}
+
+
+@router.post(
+    "/modify-order",
+    dependencies=[Depends(rate_limit("modify_order", limit=10, window_seconds=60))],
+)
+async def modify_order(
+    req: ModifyOrderRequest,
+    user: dict = Depends(get_current_user),
+    db: aiosqlite.Connection = Depends(get_db),
+):
+    """Modify an existing order."""
+    broker = get_broker()
+    redis = get_redis_pool()
+    idempotency = IdempotencyLayer(redis)
+
+    async def _do_modify():
+        return await broker.modify_order(
+            order_id=req.order_id,
+            symbol=req.symbol,
+            exchange=req.exchange,
+            side=req.side.value,
+            quantity=req.quantity,
+            price=req.price,
+            order_type=req.order_type.value,
+            product_type=req.product_type.value,
+            trigger_price=req.trigger_price,
+            disclosed_quantity=req.disclosed_quantity,
+        )
+
+    result = await idempotency.execute(req.idempotency_key, _do_modify)
+
+    await _audit_log(
+        db=db,
+        action="MODIFY_ORDER",
+        symbol=req.symbol,
+        side=req.side.value,
+        quantity=req.quantity,
+        price=req.price,
+        order_id=req.order_id,
+        source="UI",
+        idempotency_key=req.idempotency_key,
+        request_json=req.model_dump_json(),
+        response_json=json.dumps(result),
+    )
+
+    return {"status": result.get("status", "unknown"), "result": result}
+
+
+@router.post(
+    "/cancel-order",
+    dependencies=[Depends(rate_limit("cancel_order", limit=10, window_seconds=60))],
+)
+async def cancel_order(
+    req: CancelOrderRequest,
+    user: dict = Depends(get_current_user),
+    db: aiosqlite.Connection = Depends(get_db),
+):
+    """Cancel a specific order."""
+    broker = get_broker()
+    redis = get_redis_pool()
+    idempotency = IdempotencyLayer(redis)
+
+    async def _do_cancel():
+        return await broker.cancel_order(req.order_id)
+
+    result = await idempotency.execute(req.idempotency_key, _do_cancel)
+
+    await _audit_log(
+        db=db,
+        action="CANCEL_ORDER",
+        symbol="",
+        side="",
+        quantity=0,
+        price=0,
+        order_id=req.order_id,
+        source="UI",
+        idempotency_key=req.idempotency_key,
+        request_json=req.model_dump_json(),
+        response_json=json.dumps(result),
+    )
+
+    return {"status": result.get("status", "unknown"), "result": result}
+
+
+@router.get("/order-status/{order_id}")
+async def get_order_status(
+    order_id: str,
+    user: dict = Depends(get_current_user),
+):
+    """Get status of a specific order."""
+    broker = get_broker()
+    try:
+        result = await broker.get_order_status(order_id)
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
+    return result
+
+
+@router.get("/tradebook")
+async def get_tradebook(user: dict = Depends(get_current_user)):
+    """Get all executed trades for the day."""
+    broker = get_broker()
+    try:
+        trades = await broker.get_tradebook()
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
+    return {"trades": trades}
+
+
+@router.get("/holdings")
+async def get_holdings(user: dict = Depends(get_current_user)):
+    """Get stock holdings."""
+    broker = get_broker()
+    try:
+        holdings = await broker.get_holdings()
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
+    return {"holdings": holdings}
+
+
+@router.get("/depth/{symbol}")
+async def get_depth(
+    symbol: str,
+    exchange: str = "NSE",
+    user: dict = Depends(get_current_user),
+):
+    """Get market depth (Level 2 order book) for a symbol."""
+    broker = get_broker()
+    try:
+        depth = await broker.get_depth(symbol=symbol, exchange=exchange)
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
+    return depth
+
+
+@router.get("/intervals")
+async def get_intervals(user: dict = Depends(get_current_user)):
+    """Get supported time intervals for historical data."""
+    broker = get_broker()
+    try:
+        intervals = await broker.get_intervals()
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
+    return intervals
