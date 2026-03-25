@@ -297,27 +297,27 @@ export function BacktestResults({ runId }: { runId: string }) {
       <div className="flex items-center gap-2 text-profit">
         <CheckCircle2 size={16} />
         <span className="text-sm font-medium">
-          Backtest complete — {data.strategyId} · {data.symbol}
+          Backtest complete — {data.strategy_id} · {data.symbol}
         </span>
         <span className="text-moonlight text-xs ml-auto">
-          {data.startedAt
-            ? new Date(data.startedAt).toLocaleString("en-IN")
+          {data.started_at
+            ? new Date(data.started_at).toLocaleString("en-IN")
             : ""}
         </span>
       </div>
 
       {/* Stats */}
-      {data.metrics && (
+      {data.stats && (
         <StatsRow
           stats={{
-            total_pnl: data.metrics.totalPnl,
-            win_rate: data.metrics.winRate,
-            sharpe_ratio: data.metrics.sharpeRatio,
-            max_drawdown: data.metrics.maxDrawdown,
-            total_trades: data.metrics.totalTrades,
-            profit_factor: data.metrics.profitFactor,
-            avg_trade_return: data.metrics.avgTradeReturn,
-            annualized_return: data.metrics.annualizedReturn,
+            total_pnl: data.stats!.total_pnl,
+            win_rate: data.stats!.win_rate,
+            sharpe_ratio: data.stats!.sharpe_ratio,
+            max_drawdown: data.stats!.max_drawdown,
+            total_trades: data.stats!.total_trades,
+            profit_factor: data.stats!.profit_factor,
+            avg_trade_return: data.stats!.avg_trade_return,
+            annualized_return: data.stats!.annualized_return,
             max_consecutive_wins: 0,
             max_consecutive_losses: 0,
             avg_holding_period_minutes: 0,
@@ -326,8 +326,8 @@ export function BacktestResults({ runId }: { runId: string }) {
       )}
 
       {/* Equity curve */}
-      {data.equityCurve && data.equityCurve.length > 0 && (
-        <EquityCurveChart data={data.equityCurve} />
+      {data.equity_curve && data.equity_curve.length > 0 && (
+        <EquityCurveChart data={data.equity_curve} />
       )}
 
       {/* Trade log */}

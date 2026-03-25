@@ -22,56 +22,56 @@ interface CompareMetricRow {
 }
 
 function buildMetricRows(results: BacktestResult[]): CompareMetricRow[] {
-  const complete = results.filter((r) => r.status === "complete" && r.metrics);
+  const complete = results.filter((r) => r.status === "complete" && r.stats);
   if (complete.length === 0) return [];
 
   return [
     {
       metric: "Total P&L",
-      values: complete.map((r) => r.metrics!.totalPnl),
+      values: complete.map((r) => r.stats!.totalPnl),
       format: (v) =>
         `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`,
       higherIsBetter: true,
     },
     {
       metric: "Win Rate",
-      values: complete.map((r) => r.metrics!.winRate * 100),
+      values: complete.map((r) => r.stats!.winRate * 100),
       format: (v) => `${v.toFixed(1)}%`,
       higherIsBetter: true,
     },
     {
       metric: "Sharpe Ratio",
-      values: complete.map((r) => r.metrics!.sharpeRatio),
+      values: complete.map((r) => r.stats!.sharpeRatio),
       format: (v) => v.toFixed(2),
       higherIsBetter: true,
     },
     {
       metric: "Max Drawdown",
-      values: complete.map((r) => r.metrics!.maxDrawdown * 100),
+      values: complete.map((r) => r.stats!.maxDrawdown * 100),
       format: (v) => `${v.toFixed(1)}%`,
       higherIsBetter: false,
     },
     {
       metric: "Profit Factor",
-      values: complete.map((r) => r.metrics!.profitFactor),
+      values: complete.map((r) => r.stats!.profitFactor),
       format: (v) => v.toFixed(2),
       higherIsBetter: true,
     },
     {
       metric: "Total Trades",
-      values: complete.map((r) => r.metrics!.totalTrades),
+      values: complete.map((r) => r.stats!.totalTrades),
       format: (v) => String(v),
       higherIsBetter: true,
     },
     {
       metric: "Annualized Return",
-      values: complete.map((r) => r.metrics!.annualizedReturn * 100),
+      values: complete.map((r) => r.stats!.annualizedReturn * 100),
       format: (v) => `${v.toFixed(1)}%`,
       higherIsBetter: true,
     },
     {
       metric: "Avg Trade Return",
-      values: complete.map((r) => r.metrics!.avgTradeReturn * 100),
+      values: complete.map((r) => r.stats!.avgTradeReturn * 100),
       format: (v) => `${v.toFixed(2)}%`,
       higherIsBetter: true,
     },
@@ -81,15 +81,15 @@ function buildMetricRows(results: BacktestResult[]): CompareMetricRow[] {
 function OverlayChart({ results }: { results: BacktestResult[] }) {
   // Align equity curves by index position
   const withCurves = results.filter(
-    (r) => r.status === "complete" && r.equityCurve?.length,
+    (r) => r.status === "complete" && r.equity_curve?.length,
   );
   if (withCurves.length === 0) return null;
 
-  const maxLen = Math.max(...withCurves.map((r) => r.equityCurve!.length));
+  const maxLen = Math.max(...withCurves.map((r) => r.equity_curve!.length));
   const chartData = Array.from({ length: maxLen }, (_, i) => {
     const pt: Record<string, string | number> = { day: i };
     withCurves.forEach((r, ri) => {
-      const point = r.equityCurve![i];
+      const point = r.equity_curve![i];
       if (point) {
         if (i === 0) pt.date = point.date;
         pt[`run_${ri}`] = point.equity;
@@ -130,7 +130,7 @@ function OverlayChart({ results }: { results: BacktestResult[] }) {
               const run = withCurves[idx];
               return [
                 `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`,
-                run ? `${run.strategyId} · ${run.symbol}` : String(name),
+                run ? `${run.strategy_id} · ${run.symbol}` : String(name),
               ];
             }}
           />
@@ -138,7 +138,7 @@ function OverlayChart({ results }: { results: BacktestResult[] }) {
             formatter={(value) => {
               const idx = Number(value.replace("run_", ""));
               const run = withCurves[idx];
-              return run ? `${run.strategyId} (${run.symbol})` : value;
+              return run ? `${run.strategy_id} (${run.symbol})` : value;
             }}
             wrapperStyle={{ color: "#a0aec0", fontSize: 11 }}
           />
@@ -160,7 +160,7 @@ function OverlayChart({ results }: { results: BacktestResult[] }) {
 }
 
 function StatsTable({ results }: { results: BacktestResult[] }) {
-  const complete = results.filter((r) => r.status === "complete" && r.metrics);
+  const complete = results.filter((r) => r.status === "complete" && r.stats);
   const rows = buildMetricRows(results);
   if (rows.length === 0) return null;
 
@@ -177,7 +177,7 @@ function StatsTable({ results }: { results: BacktestResult[] }) {
                 className="text-right py-2 pr-4"
                 style={{ color: RUN_COLORS[i % RUN_COLORS.length] }}
               >
-                {r.strategyId} · {r.symbol}
+                {r.strategy_id} · {r.symbol}
               </th>
             ))}
           </tr>
@@ -268,7 +268,7 @@ export function BacktestCompare({ runIds }: { runIds: string[] }) {
               className="w-2 h-2 rounded-full"
               style={{ background: RUN_COLORS[i % RUN_COLORS.length] }}
             />
-            {r.strategyId} · {r.symbol}
+            {r.strategy_id} · {r.symbol}
           </span>
         ))}
       </div>

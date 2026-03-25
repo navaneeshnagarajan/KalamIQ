@@ -66,6 +66,18 @@ class Settings(BaseSettings):
     # RAG
     chromadb_path: str = "./data/chromadb"
 
+    # AI/ML (Phase 6)
+    lgbm_model_path: str = "./data/models/lgbm_signal.txt"
+    chronos_backend: str = "ibm_ttm"  # "ibm_ttm" or "chronos"
+    chronos_model: str = ""  # empty = use default per backend
+    chronos_device: str = "cpu"  # "cpu", "cuda", "mps"
+    chronos_context_length: int = 64
+    chronos_prediction_length: int = 12
+    finrl_model_path: str = "./data/models/finrl_ppo"
+    ai_cache_ttl_signal: int = 300  # 5 minutes
+    ai_cache_ttl_forecast: int = 60  # 1 minute
+    ai_cache_ttl_rl: int = 60  # 1 minute
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
     @property

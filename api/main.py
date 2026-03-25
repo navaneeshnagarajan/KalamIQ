@@ -101,6 +101,11 @@ def create_app() -> FastAPI:
     app.include_router(analytics.router)
     app.include_router(backtest.router)
 
+    # Phase 6: AI/ML
+    from api.routers import ai as ai_router
+
+    app.include_router(ai_router.router, prefix="/api/ai", tags=["ai"])
+
     return app
 
 

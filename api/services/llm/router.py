@@ -14,9 +14,16 @@ Supported providers:
 Phase 3 default: Claude (spec Section 16 M1).
 Fallback chain: claude → openai → gemini → lmstudio → ollama → openclaw → nemoclaw → grok
 Local-first order keeps costs low when cloud is unavailable.
+
+Phase 6 M1: Auto-router classifies query complexity and routes accordingly:
+- Simple lookups → lmstudio (fast, free)
+- RAG-needed queries → rag_then_llm classification (handled upstream in chat router)
+- Complex reasoning → claude
+- User override always respected
 """
 
 import logging
+import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
@@ -26,6 +33,66 @@ from api.services.llm.gemini import GeminiConfig, GeminiProvider
 from api.services.llm.openai_compat import OpenAICompatConfig, OpenAICompatProvider
 
 logger = logging.getLogger(__name__)
+
+# ================================================================
+# Auto-router query classification (Phase 6 M1)
+# ================================================================
+
+# Simple lookups → route to local LM Studio (fast, free)
+_SIMPLE_PATTERNS = [
+    re.compile(r"(?:what is|what's) the (?:price|ltp|quote) of", re.I),
+    re.compile(r"show (?:me )?(?:the )?chart", re.I),
+    re.compile(r"what (?:are|is) my positions", re.I),
+    re.compile(r"get (?:the )?option chain", re.I),
+    re.compile(r"show (?:me )?(?:my )?(?:orders|funds|balance)", re.I),
+]
+
+# RAG-needed queries → retrieval first, then LLM
+_RAG_PATTERNS = [
+    re.compile(r"(?:what|how|explain) .{0,50} (?:straddle|strangle|strategy|sebi|regulation)", re.I),
+    re.compile(r"(?:what does|how does) .{0,50} (?:mean|work)", re.I),
+    re.compile(r"(?:tell me about|describe) .{0,50} (?:strategy|rule|policy)", re.I),
+    re.compile(r"(?:explain|what is) (?:iv|implied volatility|theta decay|vega|delta hedging)", re.I),
+]
+
+
+def classify_query(message: str) -> str:
+    """
+    Classify query complexity to route to the appropriate LLM provider.
+
+    Returns:
+        "lmstudio"      — simple lookup, local model is sufficient
+        "rag_then_llm"  — needs RAG retrieval before LLM response
+        "claude"        — complex multi-step reasoning, default
+    """
+    for pattern in _SIMPLE_PATTERNS:
+        if pattern.search(message):
+            return "lmstudio"
+
+    for pattern in _RAG_PATTERNS:
+        if pattern.search(message):
+            return "rag_then_llm"
+
+    return "claude"
+
+
+async def _increment_router_stat(provider: str) -> None:
+    """Increment Redis counter for router analytics (daily expiry)."""
+    try:
+        from api.core.redis import get_redis
+
+        redis = await get_redis()
+        if redis:
+            key = f"llm:router:stats:{provider}"
+            await redis.incr(key)
+            await redis.expire(key, 86400)  # 24h
+    except Exception:
+        pass  # non-fatal
+
+
+# ================================================================
+# Fallback order
+# ================================================================
 
 # Fallback order — cloud first, then local
 FALLBACK_ORDER = [
@@ -176,13 +243,24 @@ class LLMRouter:
             return False
         return provider.is_available()
 
-    def select_provider(self, user_choice: str = "auto"):
+    def select_provider(self, user_choice: str = "auto", message: str = ""):
         """Select a provider based on user choice, with fallback.
+
+        When user_choice is "auto" and a message is provided, uses the
+        auto-router (Phase 6 M1) to classify query complexity.
 
         Returns the provider instance, or None if no provider is available.
         """
         if user_choice == "auto":
-            user_choice = self.default_provider
+            if message:
+                classified = classify_query(message)
+                # rag_then_llm is handled upstream in chat router — fall through to claude
+                if classified == "lmstudio":
+                    user_choice = "lmstudio"
+                else:
+                    user_choice = self.default_provider
+            else:
+                user_choice = self.default_provider
 
         if user_choice in self._providers and self._is_available(user_choice):
             return self._providers[user_choice]
@@ -210,12 +288,31 @@ class LLMRouter:
     ) -> AsyncIterator[dict[str, Any]]:
         """Stream a response, falling back on provider errors.
 
+        When user_choice is "auto", uses the Phase 6 auto-router to classify
+        the last user message and select lmstudio vs claude.
+
         Yields the same chunk types as individual providers, plus:
         - {"type": "provider_info", "provider": "...", "fallback": bool}
         - {"type": "error", "message": "...", "fallback_exhausted": true}
         """
+        # Resolve "auto" using the last user message for classification
+        last_user_message = ""
+        if user_choice == "auto" and messages:
+            for msg in reversed(messages):
+                if msg.get("role") == "user":
+                    content = msg.get("content", "")
+                    if isinstance(content, str):
+                        last_user_message = content
+                    elif isinstance(content, list):
+                        texts = [c.get("text", "") for c in content if isinstance(c, dict)]
+                        last_user_message = " ".join(texts)
+                    break
+
         if user_choice == "auto":
-            user_choice = self.default_provider
+            classified = classify_query(last_user_message) if last_user_message else "claude"
+            # "rag_then_llm" handled upstream; here we just use lmstudio or default
+            user_choice = "lmstudio" if classified == "lmstudio" else self.default_provider
+            await _increment_router_stat(user_choice)
 
         # Build ordered try list: chosen provider first, then fallback chain
         providers_to_try: list[str] = []

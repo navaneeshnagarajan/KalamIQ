@@ -497,6 +497,82 @@ export interface PaginatedResponse<T> {
   hasMore: boolean;
 }
 
+// --------------- AI/ML (Phase 6) ---------------
+
+export interface FeatureImportance {
+  name: string;
+  importance: number;
+  value: number;
+}
+
+export interface SignalResponse {
+  symbol: string;
+  direction: "BULLISH" | "BEARISH" | "NEUTRAL";
+  probability: number;
+  confidence: "HIGH" | "MEDIUM" | "LOW";
+  top_features: FeatureImportance[];
+  timestamp: string;
+  cached: boolean;
+}
+
+export interface ForecastResponse {
+  symbol: string;
+  timeframe: string;
+  horizon: number;
+  backend_used: string;
+  mean: number[];
+  low: number[];
+  high: number[];
+  current_price: number;
+  timestamp: string;
+  cached: boolean;
+}
+
+export interface RLActionResponse {
+  action: number;
+  action_name: string;
+  confidence: number;
+  state_summary: Record<string, number>;
+  timestamp: string;
+}
+
+export interface RAGSource {
+  text: string;
+  metadata: Record<string, string>;
+  score: number;
+}
+
+export interface RAGQueryResponse {
+  answer: string;
+  sources: RAGSource[];
+  query_time_ms: number;
+}
+
+export type PredictedLevelLabel = "support" | "resistance" | "target";
+export type PredictedLevelSource = "lgbm" | "chronos" | "ensemble";
+
+export interface PredictedLevel {
+  price: number;
+  label: PredictedLevelLabel;
+  confidence: number;
+  source: PredictedLevelSource;
+}
+
+export interface AIOverlayResponse {
+  signal?: SignalResponse;
+  forecast?: ForecastResponse;
+  predicted_levels: PredictedLevel[];
+  timestamp: string;
+}
+
+export interface AIStatusResponse {
+  lgbm_loaded: boolean;
+  chronos_loaded: boolean;
+  finrl_loaded: boolean;
+  rag_initialized: boolean;
+  models_dir_exists: boolean;
+}
+
 // --------------- Settings ---------------
 
 export interface UserSettings {

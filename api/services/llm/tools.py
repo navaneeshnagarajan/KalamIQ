@@ -376,6 +376,10 @@ TOOL_COMPONENT_MAP: dict[str, str] = {
     "start_strategy": "TradeConfirmation",
     "stop_strategy": "TradeConfirmation",
     "set_risk_params": "TradeConfirmation",
+    # Phase 6: AI/ML inline components
+    "get_lgbm_signal": "SignalCard",
+    "get_forecast": "ForecastCard",
+    "get_rl_action": "RLActionCard",
 }
 
 # Trade-sensitive tools that require user confirmation before execution
@@ -522,11 +526,32 @@ async def execute_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         elif name == "get_backtest_results":
             data = {"message": "Backtest engine not yet available (Phase 5)"}
         elif name == "get_lgbm_signal":
-            data = {"message": "LightGBM signal not yet available (Phase 6)"}
+            try:
+                from api.services.ai.lgbm_signal import get_lgbm_signal
+
+                result = await get_lgbm_signal(args.get("symbol", "NIFTY"))
+                data = result.model_dump()
+            except Exception as e:
+                data = {"message": f"LightGBM signal unavailable: {e}", "symbol": args.get("symbol")}
         elif name == "get_forecast":
-            data = {"message": "Forecast not yet available (Phase 6)"}
+            try:
+                from api.services.ai.chronos import get_forecast
+
+                result = await get_forecast(
+                    symbol=args.get("symbol", "NIFTY"),
+                    horizon=int(args.get("horizon", 12)),
+                )
+                data = result.model_dump()
+            except Exception as e:
+                data = {"message": f"Forecast unavailable: {e}", "symbol": args.get("symbol")}
         elif name == "get_rl_action":
-            data = {"message": "RL agent not yet available (Phase 6)"}
+            try:
+                from api.services.ai.finrl_agent import get_rl_action
+
+                result = await get_rl_action(args.get("symbol", "NIFTY"))
+                data = result.model_dump()
+            except Exception as e:
+                data = {"message": f"RL agent unavailable: {e}", "symbol": args.get("symbol")}
         elif name == "get_risk_params":
             data = {"max_loss_per_day": 10000, "max_positions": 10, "max_lots": 20}
         elif name == "set_risk_params":
