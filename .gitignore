@@ -153,6 +153,7 @@ docker-compose.override.yml
 *.h5
 data/
 !data/.gitkeep
+!api/services/data/
 
 # ─── ML model weights ───────────────────────────────
 *.gguf
@@ -165,6 +166,7 @@ data/
 *.pkl
 *.joblib
 models/
+!api/models/
 weights/
 
 # ─── Secrets & credentials ──────────────────────────

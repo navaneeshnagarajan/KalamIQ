@@ -632,6 +632,7 @@ export interface SettingsResponse {
   notifications: NotificationConfig;
   ui: UIPreferences;
   api_keys_configured: Record<string, boolean>;
+  setup_completed?: boolean;
 }
 
 export interface ConnectionTestResult {
