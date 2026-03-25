@@ -175,6 +175,7 @@ export interface Strategy {
 }
 
 export interface StrategySignal {
+  id: string;
   strategyId: string;
   action: "ENTRY" | "EXIT" | "ADJUST" | "HOLD";
   symbol: string;
@@ -183,6 +184,7 @@ export interface StrategySignal {
   confidence: number;
   reasoning: string;
   timestamp: string;
+  approved?: boolean | null;
 }
 
 // --------------- Chat / AI ---------------
@@ -271,11 +273,12 @@ export interface ScreenerSignal {
 }
 
 export interface MarketRegime {
-  regime: "trending_up" | "trending_down" | "sideways" | "volatile" | "unknown";
+  regime: "trending_up" | "trending_down" | "rangebound" | "volatile";
   vix: number;
   adx: number;
   pcr: number;
   confidence: number;
+  suggested_strategies: string[];
   timestamp: string;
 }
 

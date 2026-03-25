@@ -83,6 +83,43 @@ async def init_db():
                 created_at TEXT DEFAULT (datetime('now'))
             )
         """)
+        # Phase 4: Strategy tables
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS strategy_configs (
+                strategy_id TEXT PRIMARY KEY,
+                config_json TEXT NOT NULL DEFAULT '{}',
+                updated_at TEXT DEFAULT (datetime('now'))
+            )
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS strategy_runs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                strategy_id TEXT NOT NULL,
+                action TEXT NOT NULL,
+                mode TEXT DEFAULT '',
+                pnl REAL DEFAULT 0.0,
+                trade_count INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT (datetime('now'))
+            )
+        """)
+        await db.execute("""
+            CREATE INDEX IF NOT EXISTS idx_strategy_runs_sid
+            ON strategy_runs(strategy_id, created_at DESC)
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS strategy_signals (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                strategy_id TEXT NOT NULL,
+                action TEXT NOT NULL,
+                symbol TEXT NOT NULL,
+                side TEXT NOT NULL,
+                quantity INTEGER NOT NULL,
+                confidence REAL DEFAULT 0.0,
+                reasoning TEXT DEFAULT '',
+                approved INTEGER DEFAULT NULL,
+                created_at TEXT DEFAULT (datetime('now'))
+            )
+        """)
         await db.commit()
 
 

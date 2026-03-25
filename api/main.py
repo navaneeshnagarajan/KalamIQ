@@ -26,8 +26,22 @@ async def lifespan(app: FastAPI):
         print("Redis connected.")
     except Exception as e:
         print(f"Redis connection failed (non-fatal): {e}")
+    # Phase 4: Initialize strategy manager
+    try:
+        from api.services.strategies.manager import init_strategy_manager
+
+        await init_strategy_manager()
+        print("Strategy manager initialized.")
+    except Exception as e:
+        print(f"Strategy manager init failed (non-fatal): {e}")
     yield
-    # Shutdown
+    # Shutdown — strategy manager FIRST (needs broker to close positions), then broker
+    try:
+        from api.services.strategies.manager import shutdown_strategy_manager
+
+        await shutdown_strategy_manager()
+    except Exception:
+        pass
     try:
         from api.services.broker.openalgo import shutdown_broker
 
@@ -67,6 +81,11 @@ def create_app() -> FastAPI:
     from api.routers import chat
 
     app.include_router(chat.router)
+
+    # Phase 4: Strategies & auto trading
+    from api.routers import strategies
+
+    app.include_router(strategies.router)
 
     return app
 
