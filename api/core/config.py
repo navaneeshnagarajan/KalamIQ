@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     dhan_access_token: str = ""
     duckdb_path: str = "./data/kalamiq.duckdb"
     redis_url: str = "redis://localhost:6379"
+    redis_max_connections: int = 20
+    redis_decode_responses: bool = True
     sqlite_path: str = "./data/kalamiq.db"
 
     # Alerts

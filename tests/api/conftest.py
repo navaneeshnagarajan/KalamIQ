@@ -28,3 +28,23 @@ async def client(app):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture
+async def authed_client(app):
+    """Client with a pre-registered + logged-in user (auth cookies set)."""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        # Register
+        await c.post("/api/auth/register", json={
+            "email": "trader@kalamiq.com",
+            "password": "TestPass123!",
+        })
+        # Login (sets cookies)
+        login_resp = await c.post("/api/auth/login", json={
+            "email": "trader@kalamiq.com",
+            "password": "TestPass123!",
+        })
+        # Transfer cookies for subsequent requests
+        c.cookies = login_resp.cookies
+        yield c

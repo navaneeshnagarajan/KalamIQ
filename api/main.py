@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from api.core.config import get_settings
 from api.core.database import init_db
+from api.core.redis import redis_startup, redis_shutdown
 from api.routers import health, auth
 
 
@@ -12,8 +13,19 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     print(f"Starting {settings.app_name}...")
     await init_db()
+    try:
+        await redis_startup()
+        print("Redis connected.")
+    except Exception as e:
+        print(f"Redis connection failed (non-fatal): {e}")
     yield
     # Shutdown
+    try:
+        from api.services.broker.openalgo import shutdown_broker
+        await shutdown_broker()
+    except Exception:
+        pass
+    await redis_shutdown()
     print("Shutting down...")
 
 
@@ -35,6 +47,11 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(auth.router)
+
+    # Phase 2: market data + trading
+    from api.routers import market, trading
+    app.include_router(market.router)
+    app.include_router(trading.router)
 
     return app
 

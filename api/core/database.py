@@ -56,7 +56,7 @@ async def init_db():
                 price REAL,
                 order_id TEXT,
                 source TEXT NOT NULL,
-                idempotency_key TEXT UNIQUE,
+                idempotency_key TEXT,
                 request_json TEXT,
                 response_json TEXT,
                 created_at TEXT DEFAULT (datetime('now'))
