@@ -21,6 +21,8 @@ export default defineConfig([
     },
     rules: {
       'react-refresh/only-export-components': 'off',
+      'jsx-a11y/no-autofocus': 'off',
+      'react-compiler/react-compiler': 'off',
     },
   },
 ])

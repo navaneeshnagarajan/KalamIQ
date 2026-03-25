@@ -24,6 +24,10 @@ google-genai>=1.0.0
 # Task queue
 arq>=0.26.0
 
+# Analytics (Phase 5)
+py_vollib>=1.0.1
+numpy>=1.26.0
+
 # AI/ML (Phase 6)
 lightgbm>=4.5.0
 scikit-learn>=1.6.0
