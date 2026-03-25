@@ -573,17 +573,77 @@ export interface AIStatusResponse {
   models_dir_exists: boolean;
 }
 
-// --------------- Settings ---------------
+// --------------- Settings (Phase 7) ---------------
 
-export interface UserSettings {
-  defaultSymbol: string;
-  defaultTimeframe: string;
-  riskPerTrade: number;
-  maxDailyLoss: number;
-  notifications: {
-    telegram: boolean;
-    browser: boolean;
-    sound: boolean;
-  };
-  llmProvider: "claude" | "lmstudio" | "openclaw" | "auto";
+export interface RiskParams {
+  max_daily_loss_inr: number;
+  max_positions: number;
+  max_lots_per_order: number;
+  kill_switch_loss_inr: number;
+  kill_switch_enabled: boolean;
+}
+
+export interface LLMConfig {
+  default_provider: string;
+  claude_model: string;
+  lmstudio_endpoint: string;
+  lmstudio_model: string;
+  openclaw_endpoint: string;
+  openai_model: string;
+  gemini_model: string;
+  grok_model: string;
+  ollama_endpoint: string;
+  ollama_model: string;
+  auto_router_enabled: boolean;
+}
+
+export interface NotificationConfig {
+  telegram_enabled: boolean;
+  browser_push_enabled: boolean;
+  sound_enabled: boolean;
+  trade_alerts: boolean;
+  strategy_alerts: boolean;
+  kill_switch_alerts: boolean;
+}
+
+export interface UIPreferences {
+  animation_intensity: "full" | "reduced" | "none";
+  performance_mode: boolean;
+  layout_preset: string;
+  chart_theme: string;
+}
+
+export interface ApiKeyConfig {
+  openalgo_host: string;
+  openalgo_api_key: string;
+  dhan_access_token: string;
+  telegram_bot_token: string;
+  telegram_chat_id: string;
+  anthropic_api_key: string;
+  openai_api_key: string;
+  gemini_api_key: string;
+  grok_api_key: string;
+  mcp_api_key: string;
+}
+
+export interface SettingsResponse {
+  risk: RiskParams;
+  llm: LLMConfig;
+  notifications: NotificationConfig;
+  ui: UIPreferences;
+  api_keys_configured: Record<string, boolean>;
+}
+
+export interface ConnectionTestResult {
+  ok: boolean;
+  latency_ms: number;
+  error?: string;
+}
+
+export interface ImportStatus {
+  dhan_last_sync: string | null;
+  jugaad_last_sync: string | null;
+  dhan_rows: number;
+  jugaad_rows: number;
+  active_jobs: string[];
 }

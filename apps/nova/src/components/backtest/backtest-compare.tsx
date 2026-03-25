@@ -28,50 +28,50 @@ function buildMetricRows(results: BacktestResult[]): CompareMetricRow[] {
   return [
     {
       metric: "Total P&L",
-      values: complete.map((r) => r.stats!.totalPnl),
+      values: complete.map((r) => r.stats!.total_pnl),
       format: (v) =>
         `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`,
       higherIsBetter: true,
     },
     {
       metric: "Win Rate",
-      values: complete.map((r) => r.stats!.winRate * 100),
+      values: complete.map((r) => r.stats!.win_rate * 100),
       format: (v) => `${v.toFixed(1)}%`,
       higherIsBetter: true,
     },
     {
       metric: "Sharpe Ratio",
-      values: complete.map((r) => r.stats!.sharpeRatio),
+      values: complete.map((r) => r.stats!.sharpe_ratio),
       format: (v) => v.toFixed(2),
       higherIsBetter: true,
     },
     {
       metric: "Max Drawdown",
-      values: complete.map((r) => r.stats!.maxDrawdown * 100),
+      values: complete.map((r) => r.stats!.max_drawdown * 100),
       format: (v) => `${v.toFixed(1)}%`,
       higherIsBetter: false,
     },
     {
       metric: "Profit Factor",
-      values: complete.map((r) => r.stats!.profitFactor),
+      values: complete.map((r) => r.stats!.profit_factor),
       format: (v) => v.toFixed(2),
       higherIsBetter: true,
     },
     {
       metric: "Total Trades",
-      values: complete.map((r) => r.stats!.totalTrades),
+      values: complete.map((r) => r.stats!.total_trades),
       format: (v) => String(v),
       higherIsBetter: true,
     },
     {
       metric: "Annualized Return",
-      values: complete.map((r) => r.stats!.annualizedReturn * 100),
+      values: complete.map((r) => r.stats!.annualized_return * 100),
       format: (v) => `${v.toFixed(1)}%`,
       higherIsBetter: true,
     },
     {
       metric: "Avg Trade Return",
-      values: complete.map((r) => r.stats!.avgTradeReturn * 100),
+      values: complete.map((r) => r.stats!.avg_trade_return * 100),
       format: (v) => `${v.toFixed(2)}%`,
       higherIsBetter: true,
     },

@@ -1,0 +1,17 @@
+[Unit]
+Description=KalamIQ Nova API (FastAPI + Uvicorn)
+After=network.target redis.service
+Wants=redis.service
+
+[Service]
+User=navaneesh
+Group=navaneesh
+WorkingDirectory=/home/navaneesh/KalamIQ
+Environment="PATH=/home/navaneesh/kalamiq-env/bin:/usr/local/bin:/usr/bin"
+EnvironmentFile=/home/navaneesh/KalamIQ/.env
+ExecStart=/home/navaneesh/kalamiq-env/bin/uvicorn api.main:app --host 127.0.0.1 --port 8080 --workers 2
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

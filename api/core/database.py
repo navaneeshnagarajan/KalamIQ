@@ -120,6 +120,14 @@ async def init_db():
                 created_at TEXT DEFAULT (datetime('now'))
             )
         """)
+        # Phase 7: User settings table
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS user_settings (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id),
+                settings_json TEXT NOT NULL DEFAULT '{}',
+                updated_at TEXT DEFAULT (datetime('now'))
+            )
+        """)
         # Phase 5: Backtest metadata table
         await db.execute("""
             CREATE TABLE IF NOT EXISTS backtest_runs (

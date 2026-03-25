@@ -147,3 +147,25 @@
     animation: none !important;
   }
 }
+
+/* === PERFORMANCE MODE (Phase 7) === */
+.performance-mode .starfield,
+.performance-mode .nebula,
+.performance-mode .aurora {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+.performance-mode .starfield::before,
+.performance-mode .starfield::after,
+.performance-mode .nebula::before,
+.performance-mode .nebula::after {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+/* Animation intensity: none — disable all transitions */
+.animation-none * {
+  animation: none !important;
+  transition: none !important;
+}

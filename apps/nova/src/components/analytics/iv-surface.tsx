@@ -27,9 +27,9 @@ function IVSurfacePlot({ data }: { data: IVSurfaceResponse }) {
   const zCE: number[][] = expiries.map((exp) =>
     strikes.map((strike) => {
       const pt = data.points.find(
-        (p) => p.strike === strike && p.expiry === exp && p.optionType === "CE",
+        (p) => p.strike === strike && p.expiry_date === exp,
       );
-      return pt ? pt.iv * 100 : 0;
+      return pt ? pt.ce_iv * 100 : 0;
     }),
   );
 

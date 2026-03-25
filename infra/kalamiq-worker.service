@@ -1,0 +1,17 @@
+[Unit]
+Description=KalamIQ Nova ARQ Worker (background jobs)
+After=network.target redis.service kalamiq-api.service
+Wants=redis.service
+
+[Service]
+User=navaneesh
+Group=navaneesh
+WorkingDirectory=/home/navaneesh/KalamIQ
+Environment="PATH=/home/navaneesh/kalamiq-env/bin:/usr/local/bin:/usr/bin"
+EnvironmentFile=/home/navaneesh/KalamIQ/.env
+ExecStart=/home/navaneesh/kalamiq-env/bin/arq api.core.tasks.WorkerSettings
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

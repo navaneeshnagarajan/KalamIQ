@@ -206,6 +206,282 @@ class OpenAlgoBroker:
 
         return await self._circuit_breaker.call(_call)
 
+    # -------- Phase 7: Missing OpenAlgo endpoints --------
+
+    async def place_order(
+        self,
+        symbol: str,
+        exchange: str,
+        side: str,
+        quantity: int,
+        order_type: str = "MARKET",
+        product_type: str = "MIS",
+        price: float = 0.0,
+        trigger_price: float = 0.0,
+    ) -> dict[str, Any]:
+        """POST /api/v1/placeorder — raw order (no position awareness)."""
+
+        async def _call():
+            resp = await self._client.post(
+                "/api/v1/placeorder",
+                json={
+                    "apikey": self._api_key,
+                    "strategy": "Nova",
+                    "symbol": symbol,
+                    "action": side,
+                    "exchange": exchange,
+                    "pricetype": order_type,
+                    "product": product_type,
+                    "quantity": str(quantity),
+                    "price": str(price),
+                    "trigger_price": str(trigger_price),
+                },
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+        return await self._circuit_breaker.call(_call)
+
+    async def basket_order(self, orders: list[dict[str, Any]]) -> dict[str, Any]:
+        """POST /api/v1/basketorder — multiple orders atomically.
+
+        Critical for straddle/strangle CE+PE leg placement.
+
+        Args:
+            orders: List of order dicts, each with:
+                symbol, exchange, action, quantity, pricetype, product,
+                and optionally price, trigger_price, disclosed_quantity.
+        """
+
+        async def _call():
+            # Ensure numeric values are strings per OpenAlgo API contract
+            processed = []
+            for order in orders:
+                o = {}
+                for k, v in order.items():
+                    o[k] = str(v) if isinstance(v, (int, float)) else v
+                processed.append(o)
+
+            resp = await self._client.post(
+                "/api/v1/basketorder",
+                json={
+                    "apikey": self._api_key,
+                    "strategy": "Nova",
+                    "orders": processed,
+                },
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+        return await self._circuit_breaker.call(_call)
+
+    async def split_order(
+        self,
+        symbol: str,
+        exchange: str,
+        side: str,
+        quantity: int,
+        split_size: int,
+        order_type: str = "MARKET",
+        product_type: str = "MIS",
+        price: float = 0.0,
+        trigger_price: float = 0.0,
+    ) -> dict[str, Any]:
+        """POST /api/v1/splitorder — split large orders into smaller chunks."""
+
+        async def _call():
+            resp = await self._client.post(
+                "/api/v1/splitorder",
+                json={
+                    "apikey": self._api_key,
+                    "strategy": "Nova",
+                    "symbol": symbol,
+                    "action": side,
+                    "exchange": exchange,
+                    "quantity": str(quantity),
+                    "splitsize": str(split_size),
+                    "pricetype": order_type,
+                    "product": product_type,
+                    "price": str(price),
+                    "trigger_price": str(trigger_price),
+                },
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+        return await self._circuit_breaker.call(_call)
+
+    async def modify_order(
+        self,
+        order_id: str,
+        symbol: str,
+        exchange: str,
+        side: str,
+        quantity: int,
+        price: float,
+        order_type: str = "LIMIT",
+        product_type: str = "MIS",
+        trigger_price: float = 0.0,
+        disclosed_quantity: int = 0,
+    ) -> dict[str, Any]:
+        """POST /api/v1/modifyorder — modify an existing order."""
+
+        async def _call():
+            resp = await self._client.post(
+                "/api/v1/modifyorder",
+                json={
+                    "apikey": self._api_key,
+                    "orderid": order_id,
+                    "strategy": "Nova",
+                    "symbol": symbol,
+                    "action": side,
+                    "exchange": exchange,
+                    "pricetype": order_type,
+                    "product": product_type,
+                    "quantity": str(quantity),
+                    "price": str(price),
+                    "disclosed_quantity": str(disclosed_quantity),
+                    "trigger_price": str(trigger_price),
+                },
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+        return await self._circuit_breaker.call(_call)
+
+    async def cancel_order(self, order_id: str) -> dict[str, Any]:
+        """POST /api/v1/cancelorder — cancel a specific order."""
+
+        async def _call():
+            resp = await self._client.post(
+                "/api/v1/cancelorder",
+                json={
+                    "apikey": self._api_key,
+                    "orderid": order_id,
+                    "strategy": "Nova",
+                },
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+        return await self._circuit_breaker.call(_call)
+
+    async def get_order_status(self, order_id: str) -> dict[str, Any]:
+        """POST /api/v1/orderstatus — get status of a specific order."""
+
+        async def _call():
+            resp = await self._client.post(
+                "/api/v1/orderstatus",
+                json={
+                    "apikey": self._api_key,
+                    "orderid": order_id,
+                    "strategy": "Nova",
+                },
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+        return await self._circuit_breaker.call(_call)
+
+    async def get_open_position(
+        self,
+        symbol: str,
+        exchange: str = "NSE",
+        product_type: str = "MIS",
+    ) -> dict[str, Any]:
+        """POST /api/v1/openposition — get position for a specific symbol."""
+
+        async def _call():
+            resp = await self._client.post(
+                "/api/v1/openposition",
+                json={
+                    "apikey": self._api_key,
+                    "strategy": "Nova",
+                    "symbol": symbol,
+                    "exchange": exchange,
+                    "product": product_type,
+                },
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+        return await self._circuit_breaker.call(_call)
+
+    async def get_tradebook(self) -> list[dict[str, Any]]:
+        """POST /api/v1/tradebook — get all executed trades."""
+
+        async def _call():
+            resp = await self._client.post(
+                "/api/v1/tradebook",
+                json={"apikey": self._api_key},
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            if data.get("status") == "success":
+                return data.get("data", [])
+            return data
+
+        return await self._circuit_breaker.call(_call)
+
+    async def get_holdings(self) -> dict[str, Any]:
+        """POST /api/v1/holdings — get stock holdings."""
+
+        async def _call():
+            resp = await self._client.post(
+                "/api/v1/holdings",
+                json={"apikey": self._api_key},
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            if data.get("status") == "success":
+                return data.get("data", {})
+            return data
+
+        return await self._circuit_breaker.call(_call)
+
+    async def get_depth(self, symbol: str, exchange: str = "NSE") -> dict[str, Any]:
+        """POST /api/v1/depth — get market depth (Level 2 order book)."""
+
+        async def _call():
+            resp = await self._client.post(
+                "/api/v1/depth",
+                json={
+                    "apikey": self._api_key,
+                    "symbol": symbol,
+                    "exchange": exchange,
+                },
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+        return await self._circuit_breaker.call(_call)
+
+    async def get_intervals(self) -> dict[str, Any]:
+        """POST /api/v1/intervals — get supported time intervals."""
+
+        async def _call():
+            resp = await self._client.post(
+                "/api/v1/intervals",
+                json={"apikey": self._api_key},
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+        return await self._circuit_breaker.call(_call)
+
+    async def get_accounts(self) -> dict[str, Any]:
+        """GET /api/v1/accounts — get connected broker accounts."""
+
+        async def _call():
+            resp = await self._client.get(
+                "/api/v1/accounts",
+                params={"apikey": self._api_key},
+            )
+            resp.raise_for_status()
+            return resp.json()
+
+        return await self._circuit_breaker.call(_call)
+
 
 # Singleton
 _broker_instance: OpenAlgoBroker | None = None

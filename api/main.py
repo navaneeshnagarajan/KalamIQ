@@ -1,6 +1,7 @@
+import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.core.config import get_settings
@@ -42,8 +43,22 @@ async def lifespan(app: FastAPI):
         print("DuckDB backtest table initialized.")
     except Exception as e:
         print(f"DuckDB backtest table init failed (non-fatal): {e}")
+    # Phase 7: Start MCP server (separate port 8081, 127.0.0.1 only)
+    try:
+        from api.mcp.server import start_mcp_server
+
+        await start_mcp_server()
+        print("MCP server started on 127.0.0.1:8081")
+    except Exception as e:
+        print(f"MCP server start failed (non-fatal): {e}")
     yield
-    # Shutdown — strategy manager FIRST (needs broker to close positions), then broker
+    # Shutdown — MCP first, then strategy manager, then broker
+    try:
+        from api.mcp.server import shutdown_mcp_server
+
+        await shutdown_mcp_server()
+    except Exception:
+        pass
     try:
         from api.services.strategies.manager import shutdown_strategy_manager
 
@@ -67,6 +82,15 @@ def create_app() -> FastAPI:
         version="2.0.0",
         lifespan=lifespan,
     )
+
+    # Phase 7: Response timing middleware
+    @app.middleware("http")
+    async def timing_middleware(request: Request, call_next):
+        start = time.perf_counter()
+        response = await call_next(request)
+        elapsed = (time.perf_counter() - start) * 1000
+        response.headers["X-Response-Time"] = f"{elapsed:.1f}ms"
+        return response
 
     app.add_middleware(
         CORSMiddleware,
@@ -105,6 +129,11 @@ def create_app() -> FastAPI:
     from api.routers import ai as ai_router
 
     app.include_router(ai_router.router, prefix="/api/ai", tags=["ai"])
+
+    # Phase 7: Settings
+    from api.routers import settings
+
+    app.include_router(settings.router)
 
     return app
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useLayoutStore } from "@/stores/layout-store";
+import { useSettingsStore } from "@/stores/settings-store";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard";
 import { Sidebar } from "./sidebar";
@@ -14,13 +15,18 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const { sidebarCollapsed } = useLayoutStore();
+  const { performanceMode, animationIntensity } = useSettingsStore();
 
   // Global hooks -- mount once at shell level
   useWebSocket();
   useKeyboardShortcuts();
 
   return (
-    <div className="min-h-screen bg-void text-star-white">
+    <div className={cn(
+      "min-h-screen bg-void text-star-white",
+      performanceMode && "performance-mode",
+      animationIntensity === "none" && "animation-none",
+    )}>
       {/* Cosmic background layers — fixed, below everything */}
       <div className="starfield" aria-hidden="true" />
       <div className="nebula" aria-hidden="true" />
