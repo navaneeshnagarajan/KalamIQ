@@ -183,7 +183,8 @@ class OptionsPositionEnv:
     def _apply_action(self, action: int):
         """Modify state based on action taken."""
         if action == ACTION_HOLD:
-            pass
+            # Maintain current position; no state modifications needed
+            logger.debug("Action: HOLD - no changes applied to state")
         elif action == ACTION_ADD:
             self._state[0] *= 1.2   # increase delta exposure
             self._state[2] *= 1.2   # increase vega
