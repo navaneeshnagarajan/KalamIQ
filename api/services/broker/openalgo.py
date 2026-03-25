@@ -9,11 +9,13 @@ Spec ref:
 - All broker calls through OpenAlgo REST API
 - Use placesmartorder over placeorder (position-aware)
 """
-import httpx
+
 from typing import Any
 
-from api.core.config import get_settings
+import httpx
+
 from api.core.circuit_breaker import CircuitBreaker
+from api.core.config import get_settings
 
 
 class OpenAlgoBroker:

@@ -3,8 +3,8 @@ Symbol mapping and expiry utilities for NSE F&O.
 
 NSE option symbol format: NIFTY28MAR26XXXXXCE
 """
-from datetime import datetime, date, timedelta
-from functools import lru_cache
+
+from datetime import date
 
 # Lot sizes for major indices
 LOT_SIZES: dict[str, int] = {

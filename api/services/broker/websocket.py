@@ -9,14 +9,11 @@ Features (Spec Section 8 + Section 16 M4):
 - Redis pub/sub for fan-out across multiple uvicorn workers
 - Cache latest tick in Redis for snapshot queries
 """
-import asyncio
+
 import json
 import time
 from typing import Any
 
-import redis.asyncio as aioredis
-
-from api.core.config import get_settings
 from api.core.redis import get_redis_pool, redis_publish
 
 # Tick throttle: minimum interval between ticks per symbol (ms)

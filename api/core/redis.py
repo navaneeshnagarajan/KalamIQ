@@ -6,7 +6,9 @@ Provides:
 - redis_startup() / redis_shutdown() -> lifespan hooks
 - redis_publish() / redis_subscribe() -> pub/sub helpers for WS fan-out
 """
+
 import redis.asyncio as aioredis
+
 from api.core.config import get_settings
 
 _redis_pool: aioredis.Redis | None = None

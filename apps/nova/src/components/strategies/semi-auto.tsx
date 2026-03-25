@@ -1,7 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Eye, Check, X, Bell } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { Strategy, StrategySignal } from "@/lib/types";
 
 interface SemiAutoProps {

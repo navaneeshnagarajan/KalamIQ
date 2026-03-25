@@ -1,5 +1,7 @@
-import pytest
 import asyncio
+
+import pytest
+
 from api.core.circuit_breaker import CircuitBreaker, CircuitOpenError
 
 

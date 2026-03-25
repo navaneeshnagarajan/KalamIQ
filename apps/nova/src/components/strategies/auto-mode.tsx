@@ -53,21 +53,22 @@ export function AutoMode({ strategy }: AutoModeProps) {
           <div>
             <p className="text-xs text-dim">Max Loss/Day</p>
             <p className="text-sm font-mono text-star-white">
-              {strategy.config?.risk?.max_loss_per_day
-                ? `₹${Number(strategy.config.risk.max_loss_per_day).toLocaleString("en-IN")}`
+              {(strategy.config?.risk as Record<string, unknown> | undefined)
+                ?.max_loss_per_day
+                ? `₹${Number((strategy.config?.risk as Record<string, unknown>).max_loss_per_day).toLocaleString("en-IN")}`
                 : "₹10,000"}
             </p>
           </div>
           <div>
             <p className="text-xs text-dim">Max Rolls</p>
             <p className="text-sm font-mono text-star-white">
-              {strategy.config?.max_rolls ?? 3}
+              {(strategy.config?.max_rolls as number | undefined) ?? 3}
             </p>
           </div>
           <div>
             <p className="text-xs text-dim">Lot Size</p>
             <p className="text-sm font-mono text-star-white">
-              {strategy.config?.lot_size ?? 75}
+              {(strategy.config?.lot_size as number | undefined) ?? 75}
             </p>
           </div>
         </div>

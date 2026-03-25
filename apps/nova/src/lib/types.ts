@@ -242,23 +242,17 @@ export type BacktestStatus = "queued" | "running" | "complete" | "failed";
 
 export interface BacktestResult {
   id: string;
-  strategyId: string;
+  strategy_id: string;
   status: BacktestStatus;
-  metrics?: {
-    totalPnl: number;
-    winRate: number;
-    sharpeRatio: number;
-    maxDrawdown: number;
-    totalTrades: number;
-    profitFactor: number;
-    avgTradeReturn: number;
-    annualizedReturn: number;
-  };
-  equityCurve?: Array<{ date: string; equity: number }>;
-  trades?: Order[];
+  symbol: string;
+  from_date?: string;
+  to_date?: string;
+  stats?: BacktestStats;
+  equity_curve?: EquityCurvePoint[];
+  trades?: BacktestTrade[];
   error?: string;
-  startedAt?: string;
-  completedAt?: string;
+  started_at?: string;
+  completed_at?: string;
 }
 
 // --------------- Analytics ---------------
@@ -284,9 +278,208 @@ export interface MarketRegime {
 
 export interface IVSurfacePoint {
   strike: number;
+  expiry_date: string;
+  ce_iv: number;
+  pe_iv: number;
+}
+
+// --------------- Payoff Builder ---------------
+
+export interface PayoffLeg {
+  strike: number;
+  type: "CE" | "PE";
+  action: "BUY" | "SELL";
+  premium: number;
+  lots: number;
+}
+
+export interface PayoffRequest {
+  legs: PayoffLeg[];
+  lot_size: number;
+  spot_range?: [number, number];
+  underlying_price?: number;
+}
+
+export interface PayoffResponse {
+  spots: number[];
+  payoffs: number[];
+  breakeven_points: number[];
+  max_profit: number;
+  max_loss: number;
+  max_profit_note?: string;
+  max_loss_note?: string;
+}
+
+// --------------- Screener ---------------
+
+export interface OISpurtRow {
+  strike: number;
+  ce_oi: number;
+  pe_oi: number;
+  total_oi: number;
+  oi_pct_of_max: number;
+}
+
+export interface OISpurtsResponse {
+  rows: OISpurtRow[];
+  underlying: string;
   expiry: string;
+}
+
+export interface PCRResponse {
+  pcr: number;
+  total_ce_oi: number;
+  total_pe_oi: number;
+}
+
+export interface IVRankResponse {
+  iv_rank: number;
+  current_iv: number;
+  historical_low: number;
+  historical_high: number;
+}
+
+export interface MaxPainResponse {
+  max_pain_strike: number;
+  underlying: string;
+  expiry: string;
+}
+
+export interface ScreenerSnapshotResponse {
+  oi_spurts: OISpurtsResponse;
+  pcr: PCRResponse;
+  iv_rank: IVRankResponse;
+  max_pain: MaxPainResponse;
+  regime: MarketRegime | null;
+  timestamp: string;
+}
+
+// --------------- IV Surface ---------------
+
+export interface IVSmileResponse {
+  underlying: string;
+  expiry_date: string;
+  dte: number;
+  strikes: number[];
+  ce_ivs: number[];
+  pe_ivs: number[];
+}
+
+export interface IVSurfaceResponse {
+  underlying: string;
+  points: IVSurfacePoint[];
+  strikes: number[];
+  expiries: string[];
+}
+
+// --------------- Portfolio Greeks ---------------
+
+export interface GreekValues {
+  delta: number;
+  gamma: number;
+  theta: number;
+  vega: number;
+}
+
+export interface PositionGreeks extends GreekValues {
+  symbol: string;
+  strike: number;
+  option_type: string;
+  quantity: number;
   iv: number;
-  optionType: "CE" | "PE";
+  ltp: number;
+}
+
+export interface PortfolioGreeksResponse {
+  total: GreekValues;
+  positions: PositionGreeks[];
+}
+
+// --------------- Risk / VaR ---------------
+
+export interface VaRResponse {
+  confidence: number;
+  daily_vol_assumed: number;
+  z_score: number;
+  spot_move_1sd: number;
+  net_delta: number;
+  net_gamma: number;
+  var_1day_inr: number;
+  var_5day_inr: number;
+}
+
+export interface ScenarioPoint {
+  spot_move_pct: number;
+  iv_change: number;
+  new_spot: number;
+  portfolio_value: number;
+  pnl: number;
+}
+
+export interface ThetaDecayPoint {
+  day: number;
+  date: string;
+  theta: number;
+  cumulative_theta: number;
+  portfolio_value: number;
+}
+
+export interface RiskSummaryResponse {
+  spot: number;
+  position_count: number;
+  unrealised_pnl_inr: number;
+  greeks: PortfolioGreeksResponse;
+  var: VaRResponse;
+  max_loss: number;
+  theta_projection: ThetaDecayPoint[];
+  scenarios: ScenarioPoint[];
+  margin: number;
+  timestamp: string;
+}
+
+// --------------- Backtest (extended) ---------------
+
+export interface BacktestStats {
+  total_pnl: number;
+  win_rate: number;
+  sharpe_ratio: number;
+  max_drawdown: number;
+  total_trades: number;
+  profit_factor: number;
+  avg_trade_return: number;
+  annualized_return: number;
+  max_consecutive_wins: number;
+  max_consecutive_losses: number;
+  avg_holding_period_minutes: number;
+}
+
+export interface BacktestTrade {
+  entry_time: string;
+  exit_time: string;
+  symbol: string;
+  side: OrderSide;
+  quantity: number;
+  entry_price: number;
+  exit_price: number;
+  pnl: number;
+  pnl_pct: number;
+}
+
+export interface EquityCurvePoint {
+  date: string;
+  equity: number;
+}
+
+export interface BacktestListItem {
+  id: string;
+  strategy_id: string;
+  status: BacktestStatus;
+  symbol: string;
+  from_date: string;
+  to_date: string;
+  total_pnl?: number;
+  started_at: string;
+  completed_at?: string;
 }
 
 // --------------- API Responses ---------------

@@ -1,6 +1,7 @@
-import pytest
 import json
 from unittest.mock import AsyncMock
+
+import pytest
 
 
 @pytest.mark.asyncio

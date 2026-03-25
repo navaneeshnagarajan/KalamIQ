@@ -34,6 +34,14 @@ async def lifespan(app: FastAPI):
         print("Strategy manager initialized.")
     except Exception as e:
         print(f"Strategy manager init failed (non-fatal): {e}")
+    # Phase 5: Initialize DuckDB backtest_results table
+    try:
+        from api.core.database import init_duckdb_backtest_table
+
+        await init_duckdb_backtest_table(settings.duckdb_path)
+        print("DuckDB backtest table initialized.")
+    except Exception as e:
+        print(f"DuckDB backtest table init failed (non-fatal): {e}")
     yield
     # Shutdown — strategy manager FIRST (needs broker to close positions), then broker
     try:
@@ -86,6 +94,12 @@ def create_app() -> FastAPI:
     from api.routers import strategies
 
     app.include_router(strategies.router)
+
+    # Phase 5: Analytics & backtesting
+    from api.routers import analytics, backtest
+
+    app.include_router(analytics.router)
+    app.include_router(backtest.router)
 
     return app
 

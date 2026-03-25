@@ -9,8 +9,10 @@ States:
 Spec ref: Section 16 M5 — OpenAlgo circuit breaker
 - failure_threshold=3, recovery_timeout=30s, window=10s
 """
+
 import time
-from typing import Any, Callable, Coroutine
+from collections.abc import Callable, Coroutine
+from typing import Any
 
 
 class CircuitOpenError(Exception):
@@ -45,15 +47,11 @@ class CircuitBreaker:
                 return "half_open"
         return self._state
 
-    async def call(
-        self, func: Callable[..., Coroutine], *args: Any, **kwargs: Any
-    ) -> Any:
+    async def call(self, func: Callable[..., Coroutine], *args: Any, **kwargs: Any) -> Any:
         current_state = self.state
 
         if current_state == "open":
-            retry_after = self.recovery_timeout - (
-                time.monotonic() - self._opened_at
-            )
+            retry_after = self.recovery_timeout - (time.monotonic() - self._opened_at)
             raise CircuitOpenError(retry_after=max(0, retry_after))
 
         if current_state == "half_open":
@@ -88,9 +86,7 @@ class CircuitBreaker:
             return
 
         # Prune old failures outside the window
-        self._failure_times = [
-            t for t in self._failure_times if now - t < self.window
-        ]
+        self._failure_times = [t for t in self._failure_times if now - t < self.window]
         self._failure_times.append(now)
 
         if len(self._failure_times) >= self.failure_threshold:

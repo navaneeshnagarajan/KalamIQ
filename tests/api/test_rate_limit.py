@@ -1,6 +1,6 @@
-import pytest
-import time
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 
 @pytest.mark.asyncio
@@ -19,9 +19,7 @@ async def test_rate_limiter_allows_within_limit():
     mock_pipe.expire = MagicMock(return_value=mock_pipe)
 
     # Should not raise — count=1 <= limit=10
-    allowed, count = await check_rate_limit(
-        mock_redis, key="test:order", limit=10, window_seconds=60
-    )
+    allowed, count = await check_rate_limit(mock_redis, key="test:order", limit=10, window_seconds=60)
     assert allowed is True
 
 
@@ -39,8 +37,6 @@ async def test_rate_limiter_rejects_over_limit():
     mock_pipe.zcard = MagicMock(return_value=mock_pipe)
     mock_pipe.expire = MagicMock(return_value=mock_pipe)
 
-    allowed, count = await check_rate_limit(
-        mock_redis, key="test:order", limit=10, window_seconds=60
-    )
+    allowed, count = await check_rate_limit(mock_redis, key="test:order", limit=10, window_seconds=60)
     assert allowed is False
     assert count == 11

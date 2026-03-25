@@ -120,7 +120,50 @@ async def init_db():
                 created_at TEXT DEFAULT (datetime('now'))
             )
         """)
+        # Phase 5: Backtest metadata table
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS backtest_runs (
+                id TEXT PRIMARY KEY,
+                strategy_id TEXT NOT NULL,
+                symbol TEXT NOT NULL,
+                from_date TEXT NOT NULL,
+                to_date TEXT NOT NULL,
+                config_json TEXT DEFAULT '{}',
+                status TEXT DEFAULT 'queued',
+                error TEXT DEFAULT '',
+                started_at TEXT DEFAULT (datetime('now')),
+                completed_at TEXT
+            )
+        """)
+        await db.execute("""
+            CREATE INDEX IF NOT EXISTS idx_backtest_runs_status
+            ON backtest_runs(status, started_at DESC)
+        """)
         await db.commit()
+
+
+async def init_duckdb_backtest_table(duckdb_path: str) -> None:
+    """Initialize DuckDB backtest_results table for analytical result storage.
+
+    Called at FastAPI startup after DuckDB path is known.
+    """
+    try:
+        import duckdb
+
+        conn = duckdb.connect(duckdb_path)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS backtest_results (
+                run_id TEXT PRIMARY KEY,
+                strategy_id TEXT NOT NULL,
+                stats_json TEXT DEFAULT '{}',
+                equity_curve_json TEXT DEFAULT '[]',
+                trades_json TEXT DEFAULT '[]',
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        conn.close()
+    except Exception as e:
+        print(f"DuckDB backtest table init failed (non-fatal): {e}")
 
 
 def override_db_path(path: str):

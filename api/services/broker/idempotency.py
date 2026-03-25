@@ -11,9 +11,11 @@ Broker service checks Redis before forwarding to OpenAlgo.
 
 Spec ref: Section 16 C3.
 """
+
 import asyncio
 import json
-from typing import Any, Callable, Coroutine
+from collections.abc import Callable, Coroutine
+from typing import Any
 
 import redis.asyncio as aioredis
 
