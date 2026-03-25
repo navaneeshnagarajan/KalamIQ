@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './app/__root'
 import { Route as StrategiesRouteImport } from './app/strategies'
+import { Route as SetupRouteImport } from './app/setup'
 import { Route as SettingsRouteImport } from './app/settings'
 import { Route as PositionsRouteImport } from './app/positions'
 import { Route as LoginRouteImport } from './app/login'
@@ -23,6 +24,11 @@ import { Route as IndexRouteImport } from './app/index'
 const StrategiesRoute = StrategiesRouteImport.update({
   id: '/strategies',
   path: '/strategies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/positions': typeof PositionsRoute
   '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
   '/strategies': typeof StrategiesRoute
 }
 export interface FileRoutesByTo {
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/positions': typeof PositionsRoute
   '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
   '/strategies': typeof StrategiesRoute
 }
 export interface FileRoutesById {
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/positions': typeof PositionsRoute
   '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
   '/strategies': typeof StrategiesRoute
 }
 export interface FileRouteTypes {
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/positions'
     | '/settings'
+    | '/setup'
     | '/strategies'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -132,6 +142,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/positions'
     | '/settings'
+    | '/setup'
     | '/strategies'
   id:
     | '__root__'
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/positions'
     | '/settings'
+    | '/setup'
     | '/strategies'
   fileRoutesById: FileRoutesById
 }
@@ -157,6 +169,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PositionsRoute: typeof PositionsRoute
   SettingsRoute: typeof SettingsRoute
+  SetupRoute: typeof SetupRoute
   StrategiesRoute: typeof StrategiesRoute
 }
 
@@ -167,6 +180,13 @@ declare module '@tanstack/react-router' {
       path: '/strategies'
       fullPath: '/strategies'
       preLoaderRoute: typeof StrategiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -245,6 +265,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PositionsRoute: PositionsRoute,
   SettingsRoute: SettingsRoute,
+  SetupRoute: SetupRoute,
   StrategiesRoute: StrategiesRoute,
 }
 export const routeTree = rootRouteImport

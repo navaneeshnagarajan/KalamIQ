@@ -5,8 +5,8 @@ import { api, ApiError } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { User } from "@/lib/types";
-import { AlertCircle, Loader2, Zap } from "lucide-react";
+import type { User, SettingsResponse } from "@/lib/types";
+import { AlertCircle, Loader2, Zap, UserPlus } from "lucide-react";
 
 // --------------- Route Definition ---------------
 
@@ -188,8 +188,6 @@ function AuroraBeam() {
 
 /**
  * The KalamIQ "K" logomark — gradient background with breathing glow.
- * Uses the ai-glow-pulse CSS animation as a fallback, but replaces it
- * with a more expressive Motion keyframe sequence.
  */
 function LogoMark() {
   return (
@@ -266,9 +264,31 @@ function ErrorAlert({ message }: ErrorAlertProps) {
   );
 }
 
-// --------------- Login Page ---------------
+// --------------- Post-auth navigation ---------------
 
-function LoginPage() {
+/**
+ * After successful auth, check settings to decide where to redirect.
+ * If OpenAlgo API key is not configured → setup wizard.
+ * Otherwise → chat.
+ */
+async function navigateAfterAuth(navigate: ReturnType<typeof useNavigate>) {
+  try {
+    const settings = await api.get<SettingsResponse>("/settings");
+    const needsSetup = !settings?.api_keys_configured?.openalgo_api_key;
+    await navigate({ to: needsSetup ? "/setup" : "/chat" });
+  } catch {
+    // If settings fetch fails, go straight to chat
+    await navigate({ to: "/chat" });
+  }
+}
+
+// --------------- Login Form ---------------
+
+interface LoginFormProps {
+  onSwitchToRegister: () => void;
+}
+
+function LoginForm({ onSwitchToRegister }: LoginFormProps) {
   const navigate = useNavigate();
   const emailId = useId();
   const passwordId = useId();
@@ -288,15 +308,11 @@ function LoginPage() {
     setLoading(true);
 
     try {
-      // The backend sets httpOnly cookies (access_token + refresh_token).
-      // This client never touches the token value — cookies are invisible here.
       await api.post<User>("/auth/login", {
         email: email.trim().toLowerCase(),
         password,
       });
-
-      // Navigate to the primary chat interface on success
-      await navigate({ to: "/chat" });
+      await navigateAfterAuth(navigate);
     } catch (err) {
       if (err instanceof ApiError) {
         switch (err.status) {
@@ -319,6 +335,391 @@ function LoginPage() {
       setLoading(false);
     }
   };
+
+  return (
+    <>
+      {/* Card header */}
+      <div className="mb-5 border-b border-cosmic-border pb-4">
+        <h2 className="text-base font-semibold text-star-white">
+          Sign in to your account
+        </h2>
+        <p className="mt-0.5 text-xs text-moonlight">
+          Your session uses secure httpOnly cookies — no tokens stored in the
+          browser
+        </p>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {/* Email */}
+        <div className="space-y-1.5">
+          <Label
+            htmlFor={emailId}
+            className="text-sm font-medium text-moonlight"
+          >
+            Email address
+          </Label>
+          <Input
+            id={emailId}
+            type="email"
+            name="email"
+            autoComplete="email"
+            // eslint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus
+            required
+            placeholder="trader@kalamiq.com"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
+            disabled={loading}
+            aria-describedby={error ? "login-error" : undefined}
+            className="h-10 border-cosmic-border bg-void/60 text-star-white placeholder:text-dim focus-visible:border-nova-cyan focus-visible:ring-nova-cyan/20"
+          />
+        </div>
+
+        {/* Password */}
+        <div className="space-y-1.5">
+          <Label
+            htmlFor={passwordId}
+            className="text-sm font-medium text-moonlight"
+          >
+            Password
+          </Label>
+          <Input
+            id={passwordId}
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            required
+            placeholder="Enter your password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error) setError(null);
+            }}
+            disabled={loading}
+            aria-describedby={error ? "login-error" : undefined}
+            className="h-10 border-cosmic-border bg-void/60 text-star-white placeholder:text-dim focus-visible:border-nova-cyan focus-visible:ring-nova-cyan/20"
+          />
+        </div>
+
+        {/* Animated error message */}
+        <div id="login-error">
+          <AnimatePresence mode="wait">
+            {error && <ErrorAlert key="error-msg" message={error} />}
+          </AnimatePresence>
+        </div>
+
+        {/* Submit button */}
+        <motion.div
+          whileHover={{ scale: canSubmit ? 1.015 : 1 }}
+          whileTap={{ scale: canSubmit ? 0.975 : 1 }}
+          transition={{ duration: 0.12 }}
+        >
+          <Button
+            type="submit"
+            disabled={!canSubmit}
+            className="relative h-11 w-full overflow-hidden border-0 font-semibold"
+            style={{
+              background: canSubmit
+                ? "linear-gradient(135deg, #06d6a0 0%, #a855f7 100%)"
+                : "rgba(168,85,247,0.35)",
+              color: "#030308",
+            }}
+          >
+            {loading ? (
+              <span className="flex items-center justify-center gap-2">
+                <Loader2
+                  size={16}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+                <span>Authenticating...</span>
+              </span>
+            ) : (
+              <span className="flex items-center justify-center gap-2">
+                <Zap size={16} aria-hidden="true" />
+                <span>Enter the Arena</span>
+              </span>
+            )}
+
+            {/* Moving shimmer on ready state */}
+            {canSubmit && !loading && (
+              <motion.span
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.12) 50%, transparent 65%)",
+                  backgroundSize: "250% 100%",
+                }}
+                animate={{ backgroundPosition: ["250% 0%", "-250% 0%"] }}
+                transition={{
+                  duration: 2.8,
+                  repeat: Infinity,
+                  ease: "linear",
+                  repeatDelay: 0.5,
+                }}
+              />
+            )}
+          </Button>
+        </motion.div>
+      </form>
+
+      {/* Switch to register */}
+      <div className="mt-4 text-center">
+        <button
+          type="button"
+          onClick={onSwitchToRegister}
+          className="text-xs text-moonlight hover:text-nova-cyan transition-colors"
+        >
+          Don&apos;t have an account?{" "}
+          <span className="font-semibold text-nova-cyan">Register</span>
+        </button>
+      </div>
+    </>
+  );
+}
+
+// --------------- Register Form ---------------
+
+interface RegisterFormProps {
+  onSwitchToLogin: () => void;
+}
+
+function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
+  const navigate = useNavigate();
+  const emailId = useId();
+  const passwordId = useId();
+  const confirmId = useId();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const canSubmit =
+    !loading &&
+    email.trim().length > 0 &&
+    password.length >= 8 &&
+    password === confirm;
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!canSubmit) return;
+
+    if (password !== confirm) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setError(null);
+    setLoading(true);
+
+    try {
+      await api.post<User>("/auth/register", {
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      // After register, always go to setup (fresh account)
+      await navigate({ to: "/setup" });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        switch (err.status) {
+          case 409:
+            setError("An account with this email already exists.");
+            break;
+          case 422:
+            setError("Please enter a valid email address.");
+            break;
+          default:
+            setError(err.message || "Registration failed. Please try again.");
+        }
+      } else {
+        setError("Unable to connect to the server. Check your network.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <>
+      {/* Card header */}
+      <div className="mb-5 border-b border-cosmic-border pb-4">
+        <h2 className="text-base font-semibold text-star-white">
+          Create your account
+        </h2>
+        <p className="mt-0.5 text-xs text-moonlight">
+          Set up your KalamIQ Nova trading account
+        </p>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {/* Email */}
+        <div className="space-y-1.5">
+          <Label
+            htmlFor={emailId}
+            className="text-sm font-medium text-moonlight"
+          >
+            Email address
+          </Label>
+          <Input
+            id={emailId}
+            type="email"
+            name="email"
+            autoComplete="email"
+            // eslint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus
+            required
+            placeholder="trader@kalamiq.com"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
+            disabled={loading}
+            aria-describedby={error ? "register-error" : undefined}
+            className="h-10 border-cosmic-border bg-void/60 text-star-white placeholder:text-dim focus-visible:border-nova-cyan focus-visible:ring-nova-cyan/20"
+          />
+        </div>
+
+        {/* Password */}
+        <div className="space-y-1.5">
+          <Label
+            htmlFor={passwordId}
+            className="text-sm font-medium text-moonlight"
+          >
+            Password
+          </Label>
+          <Input
+            id={passwordId}
+            type="password"
+            name="password"
+            autoComplete="new-password"
+            required
+            placeholder="Min 8 characters"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error) setError(null);
+            }}
+            disabled={loading}
+            aria-describedby={error ? "register-error" : undefined}
+            className="h-10 border-cosmic-border bg-void/60 text-star-white placeholder:text-dim focus-visible:border-nova-cyan focus-visible:ring-nova-cyan/20"
+          />
+        </div>
+
+        {/* Confirm */}
+        <div className="space-y-1.5">
+          <Label
+            htmlFor={confirmId}
+            className="text-sm font-medium text-moonlight"
+          >
+            Confirm password
+          </Label>
+          <Input
+            id={confirmId}
+            type="password"
+            name="confirm-password"
+            autoComplete="new-password"
+            required
+            placeholder="Repeat your password"
+            value={confirm}
+            onChange={(e) => {
+              setConfirm(e.target.value);
+              if (error) setError(null);
+            }}
+            disabled={loading}
+            aria-describedby={error ? "register-error" : undefined}
+            className="h-10 border-cosmic-border bg-void/60 text-star-white placeholder:text-dim focus-visible:border-nova-cyan focus-visible:ring-nova-cyan/20"
+          />
+        </div>
+
+        {/* Animated error message */}
+        <div id="register-error">
+          <AnimatePresence mode="wait">
+            {error && <ErrorAlert key="error-msg" message={error} />}
+          </AnimatePresence>
+        </div>
+
+        {/* Submit button */}
+        <motion.div
+          whileHover={{ scale: canSubmit ? 1.015 : 1 }}
+          whileTap={{ scale: canSubmit ? 0.975 : 1 }}
+          transition={{ duration: 0.12 }}
+        >
+          <Button
+            type="submit"
+            disabled={!canSubmit}
+            className="relative h-11 w-full overflow-hidden border-0 font-semibold"
+            style={{
+              background: canSubmit
+                ? "linear-gradient(135deg, #06d6a0 0%, #a855f7 100%)"
+                : "rgba(168,85,247,0.35)",
+              color: "#030308",
+            }}
+          >
+            {loading ? (
+              <span className="flex items-center justify-center gap-2">
+                <Loader2
+                  size={16}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+                <span>Creating account...</span>
+              </span>
+            ) : (
+              <span className="flex items-center justify-center gap-2">
+                <UserPlus size={16} aria-hidden="true" />
+                <span>Create Account</span>
+              </span>
+            )}
+
+            {/* Moving shimmer on ready state */}
+            {canSubmit && !loading && (
+              <motion.span
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.12) 50%, transparent 65%)",
+                  backgroundSize: "250% 100%",
+                }}
+                animate={{ backgroundPosition: ["250% 0%", "-250% 0%"] }}
+                transition={{
+                  duration: 2.8,
+                  repeat: Infinity,
+                  ease: "linear",
+                  repeatDelay: 0.5,
+                }}
+              />
+            )}
+          </Button>
+        </motion.div>
+      </form>
+
+      {/* Switch to login */}
+      <div className="mt-4 text-center">
+        <button
+          type="button"
+          onClick={onSwitchToLogin}
+          className="text-xs text-moonlight hover:text-nova-cyan transition-colors"
+        >
+          Already have an account?{" "}
+          <span className="font-semibold text-nova-cyan">Sign in</span>
+        </button>
+      </div>
+    </>
+  );
+}
+
+// --------------- Login Page ---------------
+
+function LoginPage() {
+  const [mode, setMode] = useState<"login" | "register">("login");
 
   return (
     /*
@@ -381,9 +782,9 @@ function LoginPage() {
             </motion.p>
           </div>
 
-          {/* ─── Glassmorphism login card ─── */}
+          {/* ─── Glassmorphism card with animated mode switch ─── */}
           <motion.div
-            className="cosmic-card ai-glow p-6"
+            className="cosmic-card ai-glow overflow-hidden"
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{
@@ -392,134 +793,22 @@ function LoginPage() {
               ease: [0.16, 1, 0.3, 1],
             }}
           >
-            {/* Card header */}
-            <div className="mb-5 border-b border-cosmic-border pb-4">
-              <h2 className="text-base font-semibold text-star-white">
-                Sign in to your account
-              </h2>
-              <p className="mt-0.5 text-xs text-moonlight">
-                Your session uses secure httpOnly cookies — no tokens stored in
-                the browser
-              </p>
-            </div>
-
-            {/* Form */}
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              {/* Email */}
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor={emailId}
-                  className="text-sm font-medium text-moonlight"
-                >
-                  Email address
-                </Label>
-                <Input
-                  id={emailId}
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  // eslint-disable-next-line jsx-a11y/no-autofocus
-                  autoFocus
-                  required
-                  placeholder="trader@kalamiq.com"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (error) setError(null);
-                  }}
-                  disabled={loading}
-                  aria-describedby={error ? "login-error" : undefined}
-                  className="h-10 border-cosmic-border bg-void/60 text-star-white placeholder:text-dim focus-visible:border-nova-cyan focus-visible:ring-nova-cyan/20"
-                />
-              </div>
-
-              {/* Password */}
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor={passwordId}
-                  className="text-sm font-medium text-moonlight"
-                >
-                  Password
-                </Label>
-                <Input
-                  id={passwordId}
-                  type="password"
-                  name="password"
-                  autoComplete="current-password"
-                  required
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (error) setError(null);
-                  }}
-                  disabled={loading}
-                  aria-describedby={error ? "login-error" : undefined}
-                  className="h-10 border-cosmic-border bg-void/60 text-star-white placeholder:text-dim focus-visible:border-nova-cyan focus-visible:ring-nova-cyan/20"
-                />
-              </div>
-
-              {/* Animated error message */}
-              <div id="login-error">
-                <AnimatePresence mode="wait">
-                  {error && <ErrorAlert key="error-msg" message={error} />}
-                </AnimatePresence>
-              </div>
-
-              {/* Submit button */}
+            <AnimatePresence mode="wait">
               <motion.div
-                whileHover={{ scale: canSubmit ? 1.015 : 1 }}
-                whileTap={{ scale: canSubmit ? 0.975 : 1 }}
-                transition={{ duration: 0.12 }}
+                key={mode}
+                className="p-6"
+                initial={{ opacity: 0, x: mode === "register" ? 24 : -24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: mode === "register" ? -24 : 24 }}
+                transition={{ duration: 0.22, ease: "easeInOut" }}
               >
-                <Button
-                  type="submit"
-                  disabled={!canSubmit}
-                  className="relative h-11 w-full overflow-hidden border-0 font-semibold"
-                  style={{
-                    background: canSubmit
-                      ? "linear-gradient(135deg, #06d6a0 0%, #a855f7 100%)"
-                      : "rgba(168,85,247,0.35)",
-                    color: "#030308",
-                  }}
-                >
-                  {loading ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <Loader2
-                        size={16}
-                        className="animate-spin"
-                        aria-hidden="true"
-                      />
-                      <span>Authenticating...</span>
-                    </span>
-                  ) : (
-                    <span className="flex items-center justify-center gap-2">
-                      <Zap size={16} aria-hidden="true" />
-                      <span>Enter the Arena</span>
-                    </span>
-                  )}
-
-                  {/* Moving shimmer on ready state */}
-                  {canSubmit && !loading && (
-                    <motion.span
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background:
-                          "linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.12) 50%, transparent 65%)",
-                        backgroundSize: "250% 100%",
-                      }}
-                      animate={{ backgroundPosition: ["250% 0%", "-250% 0%"] }}
-                      transition={{
-                        duration: 2.8,
-                        repeat: Infinity,
-                        ease: "linear",
-                        repeatDelay: 0.5,
-                      }}
-                    />
-                  )}
-                </Button>
+                {mode === "login" ? (
+                  <LoginForm onSwitchToRegister={() => setMode("register")} />
+                ) : (
+                  <RegisterForm onSwitchToLogin={() => setMode("login")} />
+                )}
               </motion.div>
-            </form>
+            </AnimatePresence>
           </motion.div>
 
           {/* Footer */}
