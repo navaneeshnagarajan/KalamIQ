@@ -1,6 +1,6 @@
 # ═══════════════════════════════════════════════════════
-# KalamIQ .gitignore
-# Multi-OS: macOS (M4) + Windows 11 + Ubuntu 24.04 Desktop
+# KalamIQ Nova .gitignore
+# Multi-OS: macOS (M4) + Windows 11 + Ubuntu 24.04
 # ═══════════════════════════════════════════════════════
 
 # ─── macOS ────────────────────────────────────────────
@@ -47,12 +47,11 @@ $RECYCLE.BIN/
 .sudo_as_admin_successful
 
 # ─── IDEs & Editors ──────────────────────────────────
-# VS Code
+# VS Code — keep shared settings, ignore personal
 .vscode/*
-!.vscode/settings.json
+!.vscode/extensions.json
 !.vscode/tasks.json
 !.vscode/launch.json
-!.vscode/extensions.json
 *.code-workspace
 
 # JetBrains
@@ -62,11 +61,13 @@ $RECYCLE.BIN/
 # Google Antigravity (VS Code fork)
 .antigravity/
 
-# Vim / Nano
+# Vim / Nano / Emacs
 *.swp
 *.swo
 Session.vim
 .netrwhist
+\#*\#
+.#*
 
 # ─── Python ──────────────────────────────────────────
 __pycache__/
@@ -81,6 +82,7 @@ eggs/
 *.whl
 pip-log.txt
 pip-delete-this-directory.txt
+.python-version
 
 # Virtual environments
 .venv/
@@ -97,7 +99,7 @@ env/
 *.manifest
 *.spec
 
-# mypy / ruff / pytest
+# Type checking / linting / testing
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
@@ -105,6 +107,10 @@ htmlcov/
 .coverage
 .coverage.*
 coverage.xml
+*.cover
+.hypothesis/
+.tox/
+.nox/
 
 # ─── Node.js ─────────────────────────────────────────
 node_modules/
@@ -112,11 +118,15 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
-package-lock.json
-yarn.lock
-pnpm-lock.yaml
 
-# ─── Rust (FastScalper / Tauri) ──────────────────────
+# Build output
+apps/nova/dist/
+.next/
+.nuxt/
+.turbo/
+.vercel/
+
+# ─── Rust (FastScalper / Tauri reference) ────────────
 target/
 Cargo.lock
 *.rs.bk
@@ -141,10 +151,7 @@ docker-compose.override.yml
 *.arrow
 *.hdf5
 *.h5
-data/options_history/
-data/bhavcopies/
-data/tick_archive/
-data/features*.parquet
+data/
 !data/.gitkeep
 
 # ─── ML model weights ───────────────────────────────
@@ -198,15 +205,23 @@ audit_logs/
 *.lmstudio-cache/
 
 # ─── OpenClaw ────────────────────────────────────────
-# Workspace files are machine-specific, not committed
 .openclaw/
 
-# ─── ChromaDB ────────────────────────────────────────
+# ─── ChromaDB / Vector stores ───────────────────────
 chroma_data/
+chromadb/
 trading_knowledge_db/
 
+# ─── Redis ───────────────────────────────────────────
+dump.rdb
+
+# ─── Firecrawl ──────────────────────────────────────
+.firecrawl/
+
 # ─── GitNexus ────────────────────────────────────────
-# AGENTS.md and .claude/skills/ ARE committed (codebase intelligence)
-# But internal GitNexus data is not
 .gitnexus/
 gitnexus-data/
+
+# ─── OpenAlgo internals (keep directory marker) ─────
+openalgo/
+!openalgo/.gitkeep

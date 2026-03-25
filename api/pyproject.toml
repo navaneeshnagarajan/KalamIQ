@@ -1,0 +1,8 @@
+[project]
+name = "kalamiq-api"
+version = "2.0.0"
+description = "KalamIQ Nova — AI-Native Trading Platform API"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

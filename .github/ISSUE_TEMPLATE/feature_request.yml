@@ -1,0 +1,84 @@
+name: Feature Request
+description: Suggest a new feature or enhancement for KalamIQ Nova
+title: "[Feature]: "
+labels: ["enhancement"]
+assignees:
+  - navaneeshnagarajan
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Suggest a feature or improvement for KalamIQ Nova.
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      description: Which part of KalamIQ does this relate to?
+      options:
+        - Frontend (Nova UI)
+        - Backend (FastAPI API)
+        - Trading (Orders / Positions)
+        - Strategies (Auto / Semi-auto)
+        - AI / Chat
+        - Analytics (Greeks / IV / Screener)
+        - Broker Integration (OpenAlgo)
+        - Infrastructure (Deploy / VPN / Services)
+        - New Module
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: How important is this feature?
+      options:
+        - Critical (blocks trading workflow)
+        - High (significant improvement)
+        - Medium (nice to have)
+        - Low (future consideration)
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What problem does this feature solve? What's the current pain point?
+      placeholder: I'm always frustrated when...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the feature you'd like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Have you considered any alternative solutions or workarounds?
+
+  - type: dropdown
+    id: trading-mode
+    attributes:
+      label: Trading Mode
+      description: Which trading mode does this apply to?
+      options:
+        - Full Auto
+        - Semi Auto
+        - Manual
+        - All modes
+        - Not trading-related
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context
+      description: Any mockups, screenshots, references, or other context.
