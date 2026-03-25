@@ -99,7 +99,7 @@ async def retrain_lgbm_signal(
         # Create target: 1 if next close > current close
         y = (df["close"].shift(-1) > df["close"]).astype(int).reindex(df_feat.index)
         mask = y.notna()
-        X = df_feat[mask]
+        X = df_feat[mask]  # noqa: N806
         y = y[mask]
 
         if len(X) < 100:

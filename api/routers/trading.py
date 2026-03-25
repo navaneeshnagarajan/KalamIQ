@@ -28,7 +28,6 @@ from api.models.trading import (
     KillSwitchRequest,
     ModifyOrderRequest,
     PlaceOrderRequest,
-    SplitOrderRequest,
 )
 from api.services.broker.idempotency import IdempotencyLayer
 from api.services.broker.openalgo import get_broker

@@ -79,7 +79,7 @@ def test_ingest_text():
     kb._index.insert = MagicMock()
 
     try:
-        from llama_index.core import Document
+        from llama_index.core import Document  # noqa: F401
 
         kb.add_text("Test trading content", metadata={"source": "test"})
         assert kb._index.insert.called

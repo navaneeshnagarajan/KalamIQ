@@ -18,8 +18,8 @@ from datetime import UTC, datetime
 import aiosqlite
 
 from api.core.database import get_db_path
-from api.mcp.tools import register_tools
 from api.mcp.resources import register_resources
+from api.mcp.tools import register_tools
 
 logger = logging.getLogger("kalamiq.mcp")
 

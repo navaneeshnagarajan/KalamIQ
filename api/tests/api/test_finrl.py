@@ -77,8 +77,8 @@ def test_env_action_space():
 def test_env_hold_action_no_state_change():
     env = _make_env()
     env.reset(seed=42)
-    initial_delta = env._state[0].copy()
-    initial_vega = env._state[2].copy()
+    env._state[0].copy()
+    env._state[2].copy()
 
     # Patch _simulate_next to return same state (isolate _apply_action)
     env._data = np.tile(env._state, (10, 1))

@@ -54,7 +54,7 @@ class LightGBMSignalModel:
         self.model = None
         self.feature_names: list[str] | None = None
 
-    def train(self, X, y, n_splits: int = 5) -> None:
+    def train(self, X, y, n_splits: int = 5) -> None:  # noqa: N803
         """Train with TimeSeriesSplit (no lookahead bias)."""
         import lightgbm as lgb
         from sklearn.model_selection import TimeSeriesSplit
@@ -66,8 +66,8 @@ class LightGBMSignalModel:
         logger.info("Training LightGBM on %d samples with %d features", len(X), X.shape[1])
 
         for fold, (train_idx, val_idx) in enumerate(tscv.split(X)):
-            X_train, y_train = X.iloc[train_idx], y.iloc[train_idx]
-            X_val, y_val = X.iloc[val_idx], y.iloc[val_idx]
+            X_train, y_train = X.iloc[train_idx], y.iloc[train_idx]  # noqa: N806
+            X_val, y_val = X.iloc[val_idx], y.iloc[val_idx]  # noqa: N806
 
             train_data = lgb.Dataset(X_train, label=y_train)
             val_data = lgb.Dataset(X_val, label=y_val, reference=train_data)
@@ -86,7 +86,7 @@ class LightGBMSignalModel:
         self.model = best_models[-1]
         logger.info("Training complete. Best iteration: %d", self.model.best_iteration)
 
-    def predict(self, X, top_n: int = 5) -> tuple[float, list[FeatureImportance]]:
+    def predict(self, X, top_n: int = 5) -> tuple[float, list[FeatureImportance]]:  # noqa: N803
         """
         Predict directional probability for latest bar.
 
@@ -98,7 +98,7 @@ class LightGBMSignalModel:
             raise RuntimeError("Model not loaded. Call load() or train() first.")
 
         # Ensure correct column order
-        X = X[self.feature_names]
+        X = X[self.feature_names]  # noqa: N806
 
         prob_arr = self.model.predict(X, num_iteration=self.model.best_iteration)
         prob = float(prob_arr[-1])  # latest bar

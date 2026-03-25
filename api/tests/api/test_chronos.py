@@ -163,7 +163,7 @@ async def test_redis_cache_ttl():
     try:
         with patch("api.core.redis.get_redis", new=AsyncMock(return_value=mock_redis)):
             with patch("api.services.ai.chronos._get_forecaster", new=AsyncMock(return_value=mock_forecaster)):
-                result = await get_forecast("NIFTY", ohlcv_data=ohlcv)
+                await get_forecast("NIFTY", ohlcv_data=ohlcv)
                 if mock_redis.setex.called:
                     call_args = mock_redis.setex.call_args[0]
                     assert call_args[1] == 60  # TTL 60s

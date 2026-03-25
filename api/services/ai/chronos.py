@@ -84,7 +84,7 @@ class TimeSeriesForecaster:
     def _load_ttm(self) -> None:
         """Load IBM Tiny Time Mixer (TTM) via transformers."""
         try:
-            from transformers import AutoConfig, AutoModelForSeq2SeqLM
+            from transformers import AutoConfig, AutoModelForSeq2SeqLM  # noqa: F401
             from transformers import pipeline as hf_pipeline
         except ImportError:
             raise ImportError("transformers not installed: pip install transformers")

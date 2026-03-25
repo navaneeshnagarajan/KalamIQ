@@ -5,10 +5,8 @@ import pytest
 from api.models.settings import (
     ApiKeyConfig,
     LLMConfig,
-    NotificationConfig,
     RiskParams,
     SettingsResponse,
-    UIPreferences,
     UserSettings,
 )
 

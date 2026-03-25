@@ -114,13 +114,13 @@ def test_model_file_not_found():
 def test_model_save_load_roundtrip():
     """Save a minimal model and reload it."""
     try:
-        import joblib
+        import joblib  # noqa: F401
         import lightgbm as lgb
     except ImportError:
         pytest.skip("lightgbm not installed")
 
     # Build a trivial model
-    X = pd.DataFrame({"a": [1.0, 2.0, 3.0, 4.0], "b": [0.5, 1.5, 2.5, 3.5]})
+    X = pd.DataFrame({"a": [1.0, 2.0, 3.0, 4.0], "b": [0.5, 1.5, 2.5, 3.5]})  # noqa: N806
     y = pd.Series([0, 1, 0, 1])
     m = LightGBMSignalModel()
     m.feature_names = X.columns.tolist()
