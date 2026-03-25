@@ -1,5 +1,4 @@
 from pydantic import BaseModel
-from typing import Optional
 
 
 class Quote(BaseModel):
@@ -39,12 +38,13 @@ class HistoryRequest(BaseModel):
     symbol: str
     exchange: str = "NSE"
     interval: str = "5m"  # 1m, 3m, 5m, 15m, 30m, 1h, 1d
-    start_date: Optional[str] = None
-    end_date: Optional[str] = None
+    start_date: str | None = None
+    end_date: str | None = None
 
 
 class SubscribeRequest(BaseModel):
     """WebSocket subscription request from frontend."""
+
     action: str  # "subscribe" | "unsubscribe"
     symbols: list[str]
     types: list[str] = ["tick"]  # "tick" | "depth"

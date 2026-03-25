@@ -3,10 +3,10 @@ Pydantic models for Backtest endpoints (Phase 5).
 
 Matches the frontend types in apps/nova/src/lib/types.ts.
 """
+
 from __future__ import annotations
 
 from enum import Enum
-from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -24,7 +24,7 @@ class BacktestRunRequest(BaseModel):
     exchange: str = Field(default="NSE")
     from_date: str = Field(..., description="Start date as 'YYYY-MM-DD'")
     to_date: str = Field(..., description="End date as 'YYYY-MM-DD'")
-    config: Optional[dict] = Field(default_factory=dict)
+    config: dict | None = Field(default_factory=dict)
     lot_size: int = Field(default=75, ge=1)
 
 
@@ -67,12 +67,12 @@ class BacktestResult(BaseModel):
     from_date: str
     to_date: str
     config: dict = Field(default_factory=dict)
-    stats: Optional[BacktestStats] = None
-    equity_curve: Optional[list[EquityCurvePoint]] = None
-    trades: Optional[list[BacktestTrade]] = None
-    error: Optional[str] = None
-    started_at: Optional[str] = None
-    completed_at: Optional[str] = None
+    stats: BacktestStats | None = None
+    equity_curve: list[EquityCurvePoint] | None = None
+    trades: list[BacktestTrade] | None = None
+    error: str | None = None
+    started_at: str | None = None
+    completed_at: str | None = None
 
 
 class BacktestListResponse(BaseModel):

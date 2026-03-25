@@ -139,11 +139,9 @@ def get_import_status() -> dict[str, Any]:
         result["dhan_rows"] = len(parquet_files)
         if parquet_files:
             latest = max(parquet_files, key=lambda p: p.stat().st_mtime)
-            from datetime import datetime, UTC
+            from datetime import UTC, datetime
 
-            result["dhan_last_sync"] = datetime.fromtimestamp(
-                latest.stat().st_mtime, tz=UTC
-            ).isoformat()
+            result["dhan_last_sync"] = datetime.fromtimestamp(latest.stat().st_mtime, tz=UTC).isoformat()
 
     # Count jugaad/NSE files
     if nse_dir.exists():
@@ -152,10 +150,8 @@ def get_import_status() -> dict[str, Any]:
         result["jugaad_rows"] = len(nse_files)
         if nse_files:
             latest = max(nse_files, key=lambda p: p.stat().st_mtime)
-            from datetime import datetime, UTC
+            from datetime import UTC, datetime
 
-            result["jugaad_last_sync"] = datetime.fromtimestamp(
-                latest.stat().st_mtime, tz=UTC
-            ).isoformat()
+            result["jugaad_last_sync"] = datetime.fromtimestamp(latest.stat().st_mtime, tz=UTC).isoformat()
 
     return result

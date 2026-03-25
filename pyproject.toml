@@ -9,7 +9,7 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]
-ignore = ["E501"]
+ignore = ["E501", "UP042"]
 
 [tool.ruff.format]
 quote-style = "double"

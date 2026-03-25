@@ -28,7 +28,7 @@ async def fetch_bhavcopy(date: str) -> dict:
 
     def _fetch():
         try:
-            from jugaad_data.nse import bhavcopy_save, bhavcopy_fo_save
+            from jugaad_data.nse import bhavcopy_fo_save, bhavcopy_save
 
             dt = datetime.strptime(date, "%Y-%m-%d").date()
             output_dir = DATA_DIR / "bhavcopies"

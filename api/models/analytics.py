@@ -3,13 +3,12 @@ Pydantic models for Analytics endpoints (Phase 5).
 
 Covers: Greeks, IV Surface, Screener, Payoff, Portfolio Risk.
 """
+
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Optional
+from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field
-
 
 # ---------------------------------------------------------------------------
 # Greeks
@@ -52,7 +51,7 @@ class PositionLeg(BaseModel):
     iv: float = Field(..., ge=0.0)
     lots: int = Field(default=1, description="Positive = long, negative = short")
     lot_size: int = Field(default=75)
-    risk_free_rate: Optional[float] = None
+    risk_free_rate: float | None = None
 
 
 class PortfolioGreeksRequest(BaseModel):
@@ -166,7 +165,7 @@ class ScreenerSnapshotResponse(BaseModel):
     pcr: PCRResponse
     iv_rank: IVRankResponse
     max_pain: MaxPainResponse
-    regime: Optional[str] = None
+    regime: str | None = None
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -186,8 +185,8 @@ class PayoffLeg(BaseModel):
 class PayoffRequest(BaseModel):
     legs: list[PayoffLeg]
     lot_size: int = Field(default=75, ge=1)
-    spot_range: Optional[tuple[float, float]] = None
-    underlying_price: Optional[float] = None
+    spot_range: tuple[float, float] | None = None
+    underlying_price: float | None = None
 
 
 class PayoffResponse(BaseModel):
@@ -196,8 +195,8 @@ class PayoffResponse(BaseModel):
     breakeven_points: list[float]
     max_profit: float
     max_loss: float
-    max_profit_note: Optional[str] = None
-    max_loss_note: Optional[str] = None
+    max_profit_note: str | None = None
+    max_loss_note: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -221,8 +220,8 @@ class VaRResponse(BaseModel):
 
 
 class ScenarioRequest(BaseModel):
-    spot_moves: Optional[list[float]] = None   # e.g. [-0.05, -0.03, 0, 0.03, 0.05, 0.07, 0.10]
-    iv_changes: Optional[list[float]] = None   # e.g. [-0.05, -0.02, 0, 0.02, 0.05]
+    spot_moves: list[float] | None = None  # e.g. [-0.05, -0.03, 0, 0.03, 0.05, 0.07, 0.10]
+    iv_changes: list[float] | None = None  # e.g. [-0.05, -0.02, 0, 0.02, 0.05]
 
 
 class ScenarioPoint(BaseModel):
@@ -258,5 +257,5 @@ class RiskSummaryResponse(BaseModel):
     max_loss: float
     theta_projection: list  # flat list of ThetaDecayPoint dicts
     scenarios: list  # flat list of ScenarioPoint dicts
-    margin: Optional[float] = None
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    margin: float | None = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))

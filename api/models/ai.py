@@ -10,10 +10,9 @@ Covers:
 - AI chart overlay (AIOverlayRequest / AIOverlayResponse / PredictedLevel)
 """
 
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field
-
 
 # ================================================================
 # Feature Engineering
@@ -69,7 +68,7 @@ class ForecastRequest(BaseModel):
     symbol: str
     timeframe: str = "5m"
     horizon: int = Field(default=12, ge=1, le=100)
-    backend: Optional[str] = None  # "ibm_ttm" | "chronos"
+    backend: str | None = None  # "ibm_ttm" | "chronos"
     num_samples: int = Field(default=20, ge=1)
 
 
@@ -138,9 +137,9 @@ class RAGQueryResponse(BaseModel):
 
 
 class RAGIngestRequest(BaseModel):
-    directory_path: Optional[str] = None
-    text: Optional[str] = None
-    metadata: Optional[dict] = None
+    directory_path: str | None = None
+    text: str | None = None
+    metadata: dict | None = None
     extensions: list[str] = [".md", ".txt"]
 
 
@@ -168,8 +167,8 @@ class AIOverlayRequest(BaseModel):
 
 
 class AIOverlayResponse(BaseModel):
-    signal: Optional[SignalResponse] = None
-    forecast: Optional[ForecastResponse] = None
+    signal: SignalResponse | None = None
+    forecast: ForecastResponse | None = None
     predicted_levels: list[PredictedLevel] = []
     timestamp: str
 

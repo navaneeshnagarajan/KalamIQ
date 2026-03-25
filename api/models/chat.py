@@ -3,9 +3,11 @@ Pydantic models for the AI chat system.
 
 Spec ref: Section 5 (AI Chat System), Section 16 M2 (chat history)
 """
-from pydantic import BaseModel, Field
-from typing import Any, Optional
+
 from enum import Enum
+from typing import Any
+
+from pydantic import BaseModel, Field
 
 
 class LLMProvider(str, Enum):
@@ -24,13 +26,15 @@ class ChatMessageRole(str, Enum):
 
 class ChatMessageInput(BaseModel):
     """A single message in the conversation history (from frontend)."""
+
     role: ChatMessageRole
     content: str
-    tool_call_id: Optional[str] = None
+    tool_call_id: str | None = None
 
 
 class ChatRequest(BaseModel):
     """Request body for POST /api/chat."""
+
     messages: list[ChatMessageInput]
     session_id: str = Field(default="", description="Chat session ID for history persistence")
     provider: LLMProvider = LLMProvider.AUTO
@@ -39,15 +43,17 @@ class ChatRequest(BaseModel):
 
 class ToolCallResult(BaseModel):
     """Result of executing an AI tool call."""
+
     tool_call_id: str
     tool_name: str
     result: dict[str, Any]
-    component: Optional[str] = None
+    component: str | None = None
     requires_confirmation: bool = False
 
 
 class ChatMetadata(BaseModel):
     """Metadata for an AI response (trust & transparency)."""
+
     provider: str = ""
     model: str = ""
     confidence: float = 0.0
@@ -59,6 +65,7 @@ class ChatMetadata(BaseModel):
 
 class ChatSessionSummary(BaseModel):
     """Summary of a chat session for the session list."""
+
     id: str
     title: str = ""
     message_count: int = 0

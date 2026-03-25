@@ -25,19 +25,17 @@ def _get_token() -> str:
     token = os.environ.get("DHAN_ACCESS_TOKEN", "")
     if not token:
         try:
+            import asyncio
             import json
 
             import aiosqlite
-            import asyncio
 
             async def _load():
                 from api.core.database import get_db_path
 
                 async with aiosqlite.connect(get_db_path()) as db:
                     db.row_factory = aiosqlite.Row
-                    cursor = await db.execute(
-                        "SELECT settings_json FROM user_settings WHERE user_id = 1"
-                    )
+                    cursor = await db.execute("SELECT settings_json FROM user_settings WHERE user_id = 1")
                     row = await cursor.fetchone()
                     if row and row["settings_json"]:
                         data = json.loads(row["settings_json"])
@@ -50,9 +48,7 @@ def _get_token() -> str:
     return token
 
 
-async def download_expired_options(
-    symbol: str, from_date: str, to_date: str
-) -> Path:
+async def download_expired_options(symbol: str, from_date: str, to_date: str) -> Path:
     """Download expired options data from Dhan and save to Parquet.
 
     Args:

@@ -1,6 +1,6 @@
-from pydantic import BaseModel, Field
-from typing import Optional
 from enum import Enum
+
+from pydantic import BaseModel, Field
 
 
 class OrderSide(str, Enum):
@@ -16,13 +16,14 @@ class OrderType(str, Enum):
 
 
 class ProductType(str, Enum):
-    MIS = "MIS"       # Intraday
-    NRML = "NRML"     # Carry forward
-    CNC = "CNC"       # Delivery
+    MIS = "MIS"  # Intraday
+    NRML = "NRML"  # Carry forward
+    CNC = "CNC"  # Delivery
 
 
 class PlaceOrderRequest(BaseModel):
     """Order placement request from frontend/AI/MCP."""
+
     symbol: str = Field(..., min_length=1, max_length=50, pattern=r"^[A-Z0-9&\-]+$")  # Security audit M2
     exchange: str = Field(default="NSE", pattern=r"^(NSE|NFO|BSE|BFO|MCX|CDS)$")  # Security audit M2
     side: OrderSide
@@ -83,6 +84,7 @@ class KillSwitchRequest(BaseModel):
 
 class BasketOrderLeg(BaseModel):
     """Single leg of a basket order."""
+
     symbol: str = Field(..., min_length=1, max_length=50)
     exchange: str = Field(default="NFO", pattern=r"^(NSE|NFO|BSE|BFO|MCX|CDS)$")
     action: OrderSide
@@ -96,12 +98,14 @@ class BasketOrderLeg(BaseModel):
 
 class BasketOrderRequest(BaseModel):
     """Basket order — multiple legs atomically (critical for straddle/strangle CE+PE)."""
+
     orders: list[BasketOrderLeg] = Field(..., min_length=1, max_length=20)
     idempotency_key: str = Field(..., min_length=16, max_length=128, pattern=r"^[a-zA-Z0-9_\-]+$")
 
 
 class ModifyOrderRequest(BaseModel):
     """Modify an existing order."""
+
     order_id: str = Field(..., min_length=1)
     symbol: str = Field(..., min_length=1, max_length=50)
     exchange: str = Field(default="NSE", pattern=r"^(NSE|NFO|BSE|BFO|MCX|CDS)$")
@@ -117,12 +121,14 @@ class ModifyOrderRequest(BaseModel):
 
 class CancelOrderRequest(BaseModel):
     """Cancel a specific order."""
+
     order_id: str = Field(..., min_length=1)
     idempotency_key: str = Field(..., min_length=16, max_length=128, pattern=r"^[a-zA-Z0-9_\-]+$")
 
 
 class SplitOrderRequest(BaseModel):
     """Split a large order into smaller chunks."""
+
     symbol: str = Field(..., min_length=1, max_length=50, pattern=r"^[A-Z0-9&\-]+$")
     exchange: str = Field(default="NSE", pattern=r"^(NSE|NFO|BSE|BFO|MCX|CDS)$")
     side: OrderSide

@@ -16,6 +16,11 @@ redis>=5.2.0
 # HTTP
 httpx>=0.28.0
 
+# LLM Providers (Phase 3)
+anthropic>=0.40.0
+openai>=1.60.0
+google-genai>=1.0.0
+
 # Task queue
 arq>=0.26.0
 
