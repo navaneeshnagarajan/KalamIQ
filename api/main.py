@@ -1,16 +1,24 @@
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from api.core.config import get_settings
 from api.core.database import init_db
-from api.core.redis import redis_startup, redis_shutdown
-from api.routers import health, auth
+from api.core.redis import redis_shutdown, redis_startup
+from api.routers import auth, health
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
     settings = get_settings()
+    # Security: validate JWT secret at startup (audit C1)
+    if not settings.jwt_secret or len(settings.jwt_secret) < 32:
+        raise RuntimeError(
+            "JWT_SECRET must be set and at least 32 characters. "
+            'Generate one with: python -c "import secrets; print(secrets.token_urlsafe(64))"'
+        )
     print(f"Starting {settings.app_name}...")
     await init_db()
     try:
@@ -22,6 +30,7 @@ async def lifespan(app: FastAPI):
     # Shutdown
     try:
         from api.services.broker.openalgo import shutdown_broker
+
         await shutdown_broker()
     except Exception:
         pass
@@ -41,8 +50,8 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Authorization"],
     )
 
     app.include_router(health.router)
@@ -50,8 +59,14 @@ def create_app() -> FastAPI:
 
     # Phase 2: market data + trading
     from api.routers import market, trading
+
     app.include_router(market.router)
     app.include_router(trading.router)
+
+    # Phase 3: AI chat
+    from api.routers import chat
+
+    app.include_router(chat.router)
 
     return app
 

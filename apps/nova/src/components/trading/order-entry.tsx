@@ -43,7 +43,7 @@ export function OrderEntry() {
       {
         onSuccess: () => {
           toast.success(
-            `${orderForm.side} ${quantity} ${activeSymbol} @ ${orderForm.orderType}`
+            `${orderForm.side} ${quantity} ${activeSymbol} @ ${orderForm.orderType}`,
           );
           resetOrderForm();
           setLocalQty(lotSize.toString());
@@ -51,7 +51,7 @@ export function OrderEntry() {
         onError: (err) => {
           toast.error(`Order failed: ${err.message}`);
         },
-      }
+      },
     );
   };
 
@@ -75,7 +75,7 @@ export function OrderEntry() {
             "flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all",
             orderForm.side === "BUY"
               ? "bg-profit/20 text-profit border border-profit/30"
-              : "bg-stardust text-moonlight border border-cosmic-border hover:bg-profit/10 hover:text-profit"
+              : "bg-stardust text-moonlight border border-cosmic-border hover:bg-profit/10 hover:text-profit",
           )}
         >
           <ArrowUpCircle size={14} />
@@ -87,7 +87,7 @@ export function OrderEntry() {
             "flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all",
             orderForm.side === "SELL"
               ? "bg-loss/20 text-loss border border-loss/30"
-              : "bg-stardust text-moonlight border border-cosmic-border hover:bg-loss/10 hover:text-loss"
+              : "bg-stardust text-moonlight border border-cosmic-border hover:bg-loss/10 hover:text-loss",
           )}
         >
           <ArrowDownCircle size={14} />
@@ -105,7 +105,7 @@ export function OrderEntry() {
               "flex-1 py-1 text-xs rounded transition-colors",
               orderForm.orderType === ot
                 ? "bg-nova-purple/20 text-nova-purple border border-nova-purple/30"
-                : "text-moonlight hover:text-star-white hover:bg-stardust"
+                : "text-moonlight hover:text-star-white hover:bg-stardust",
             )}
           >
             {ot}
@@ -115,14 +115,17 @@ export function OrderEntry() {
 
       {/* Quantity */}
       <div>
-        <label className="text-xs text-moonlight mb-1 block">
+        <label
+          htmlFor="order-quantity"
+          className="text-xs text-moonlight mb-1 block"
+        >
           Quantity (lot = {lotSize})
         </label>
         <div className="flex gap-1">
           <button
             onClick={() =>
               setLocalQty(
-                String(Math.max(lotSize, parseInt(localQty) - lotSize))
+                String(Math.max(lotSize, parseInt(localQty) - lotSize)),
               )
             }
             className="px-2 py-1 bg-stardust rounded text-moonlight hover:text-star-white text-xs"
@@ -130,6 +133,7 @@ export function OrderEntry() {
             -
           </button>
           <input
+            id="order-quantity"
             type="number"
             value={localQty}
             onChange={(e) => setLocalQty(e.target.value)}
@@ -147,8 +151,14 @@ export function OrderEntry() {
       {/* Price (for LIMIT/SL orders) */}
       {(orderForm.orderType === "LIMIT" || orderForm.orderType === "SL") && (
         <div>
-          <label className="text-xs text-moonlight mb-1 block">Price</label>
+          <label
+            htmlFor="order-price"
+            className="text-xs text-moonlight mb-1 block"
+          >
+            Price
+          </label>
           <input
+            id="order-price"
             type="number"
             step="0.05"
             value={orderForm.price || ""}
@@ -164,10 +174,14 @@ export function OrderEntry() {
       {/* Trigger price (for SL/SL-M orders) */}
       {(orderForm.orderType === "SL" || orderForm.orderType === "SL-M") && (
         <div>
-          <label className="text-xs text-moonlight mb-1 block">
+          <label
+            htmlFor="order-trigger-price"
+            className="text-xs text-moonlight mb-1 block"
+          >
             Trigger Price
           </label>
           <input
+            id="order-trigger-price"
             type="number"
             step="0.05"
             value={orderForm.triggerPrice || ""}
@@ -187,7 +201,7 @@ export function OrderEntry() {
           "w-full py-2.5 rounded-lg text-sm font-semibold transition-all disabled:opacity-50",
           orderForm.side === "BUY"
             ? "bg-profit text-void hover:bg-profit/90"
-            : "bg-loss text-star-white hover:bg-loss/90"
+            : "bg-loss text-star-white hover:bg-loss/90",
         )}
       >
         {placeOrder.isPending

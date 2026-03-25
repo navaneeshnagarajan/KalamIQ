@@ -24,7 +24,7 @@ export function Watchlist() {
   const filteredSymbols = FO_INDICES.filter(
     (s) =>
       !watchlist.includes(s) &&
-      s.toLowerCase().includes(searchInput.toLowerCase())
+      s.toLowerCase().includes(searchInput.toLowerCase()),
   );
 
   return (
@@ -50,6 +50,7 @@ export function Watchlist() {
             placeholder="Search symbol..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
+            aria-label="Search symbol to add to watchlist"
             className="w-full px-2 py-1 text-xs bg-stardust border border-cosmic-border rounded text-star-white placeholder:text-dim focus:outline-none focus:border-nova-cyan/50"
             autoFocus
           />
@@ -86,14 +87,14 @@ export function Watchlist() {
                 "w-full flex items-center justify-between px-3 py-2 text-xs transition-colors group",
                 isActive
                   ? "bg-nova-cyan/5 border-l-2 border-nova-cyan"
-                  : "hover:bg-stardust border-l-2 border-transparent"
+                  : "hover:bg-stardust border-l-2 border-transparent",
               )}
             >
               <div className="flex items-center gap-2">
                 <Star
                   size={12}
                   className={cn(
-                    isActive ? "text-nova-cyan fill-nova-cyan" : "text-dim"
+                    isActive ? "text-nova-cyan fill-nova-cyan" : "text-dim",
                   )}
                 />
                 <span className="font-medium text-star-white">{symbol}</span>
@@ -113,14 +114,16 @@ export function Watchlist() {
                 ) : (
                   <span className="text-dim">--</span>
                 )}
-                <X
-                  size={12}
-                  className="text-dim opacity-0 group-hover:opacity-100 hover:text-loss transition-all"
+                <button
+                  aria-label={`Remove ${symbol} from watchlist`}
                   onClick={(e) => {
                     e.stopPropagation();
                     removeFromWatchlist(symbol);
                   }}
-                />
+                  className="opacity-0 group-hover:opacity-100 transition-all"
+                >
+                  <X size={12} className="text-dim hover:text-loss" />
+                </button>
               </div>
             </button>
           );

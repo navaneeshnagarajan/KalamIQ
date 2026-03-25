@@ -10,13 +10,12 @@ Spec ref: Section 16 M7 — Trading rate limits:
 - strategy start/stop: 5/minute
 - AI tool calls: 30/minute
 """
+
 import time
 import uuid
-from fastapi import Depends, HTTPException, Request, status
-from functools import wraps
-from typing import Callable
 
 import redis.asyncio as aioredis
+from fastapi import HTTPException, Request, status
 
 
 async def check_rate_limit(
@@ -65,8 +64,8 @@ def rate_limit(
         try:
             redis_client = get_redis_pool()
         except RuntimeError:
-            # Redis not available — skip rate limiting (log this in production)
-            return
+            # Security audit H4: Fail CLOSED when Redis is unavailable
+            raise HTTPException(status_code=503, detail="Service temporarily unavailable (rate limiter offline)")
 
         # Build key from prefix + user identity (from auth cookie)
         user_id = "anonymous"
@@ -81,9 +80,7 @@ def rate_limit(
                 pass
 
         key = f"ratelimit:{key_prefix}:{user_id}"
-        allowed, count = await check_rate_limit(
-            redis_client, key, limit, window_seconds
-        )
+        allowed, count = await check_rate_limit(redis_client, key, limit, window_seconds)
 
         if not allowed:
             raise HTTPException(

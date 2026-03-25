@@ -6,6 +6,7 @@ GET /api/market/history/{symbol} — OHLCV candles
 GET /api/market/broker-status — circuit breaker state
 WS  /ws/market — live tick stream (subscribe/unsubscribe)
 """
+
 import asyncio
 import json
 import uuid
@@ -28,8 +29,8 @@ async def get_quote(
     broker = get_broker()
     try:
         result = await broker.get_quotes(symbol, exchange)
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Broker error: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
 
     data = result.get("data", {})
     return {
@@ -42,9 +43,7 @@ async def get_quote(
         "close": data.get("close", 0),
         "change": data.get("ltp", 0) - data.get("close", 0),
         "change_percent": (
-            ((data.get("ltp", 0) - data.get("close", 0)) / data.get("close", 1)) * 100
-            if data.get("close", 0)
-            else 0
+            ((data.get("ltp", 0) - data.get("close", 0)) / data.get("close", 1)) * 100 if data.get("close", 0) else 0
         ),
         "volume": data.get("volume", 0),
         "oi": data.get("oi", 0),
@@ -71,8 +70,8 @@ async def get_history(
             start_date=start_date,
             end_date=end_date,
         )
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Broker error: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
 
     candles = result.get("data", [])
     return {
@@ -127,11 +126,13 @@ async def market_websocket(ws: WebSocket, token: str = Query(default="")):
 
     client_id = uuid.uuid4().hex
     from api.services.broker.websocket import get_market_proxy
+
     proxy = get_market_proxy()
 
     # Subscribe to Redis pub/sub for tick fan-out
     try:
         from api.core.redis import get_redis_pool
+
         redis = get_redis_pool()
         pubsub = redis.pubsub()
         await pubsub.subscribe(proxy.CHANNEL)

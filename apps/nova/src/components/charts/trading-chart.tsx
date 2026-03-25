@@ -45,7 +45,7 @@ export interface TradingChartRef {
 export const TradingChart = memo(
   forwardRef<TradingChartRef, TradingChartProps>(function TradingChart(
     { data, height = 400, symbol, className, onCrosshairMove, chartId },
-    ref
+    ref,
   ) {
     const containerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<IChartApi | null>(null);
@@ -143,14 +143,22 @@ export const TradingChart = memo(
     }, [data]);
 
     return (
-      <div className={cn("relative w-full", className)}>
+      <div
+        className={cn("relative w-full", className)}
+        role="img"
+        aria-label={`${symbol ?? "Trading"} candlestick chart${data.length > 0 ? `, ${data.length} candles` : ""}`}
+      >
         {symbol && (
           <div className="absolute top-2 left-3 z-10 text-xs font-mono text-moonlight/60">
             {symbol}
           </div>
         )}
+        <span className="sr-only">
+          {symbol ?? "Trading"} chart with {data.length} candle
+          {data.length !== 1 ? "s" : ""}
+        </span>
         <div ref={containerRef} className="w-full" style={{ height }} />
       </div>
     );
-  })
+  }),
 );

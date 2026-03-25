@@ -1,5 +1,7 @@
-import aiosqlite
 import os
+
+import aiosqlite
+
 from api.core.config import get_settings
 
 _db_path: str | None = None
@@ -45,6 +47,25 @@ async def init_db():
                 metadata TEXT,
                 created_at TEXT DEFAULT (datetime('now'))
             )
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS chat_sessions (
+                id TEXT PRIMARY KEY,
+                title TEXT DEFAULT '',
+                message_count INTEGER DEFAULT 0,
+                last_message TEXT DEFAULT '',
+                provider TEXT DEFAULT '',
+                created_at TEXT DEFAULT (datetime('now')),
+                updated_at TEXT DEFAULT (datetime('now'))
+            )
+        """)
+        await db.execute("""
+            CREATE INDEX IF NOT EXISTS idx_chat_messages_session
+            ON chat_messages(session_id, created_at)
+        """)
+        await db.execute("""
+            CREATE INDEX IF NOT EXISTS idx_chat_sessions_updated
+            ON chat_sessions(updated_at DESC)
         """)
         await db.execute("""
             CREATE TABLE IF NOT EXISTS trade_audit_log (

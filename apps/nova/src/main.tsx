@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "motion/react";
 import { routeTree } from "./routeTree.gen";
 import "@/styles/globals.css";
 
@@ -9,8 +10,8 @@ import "@/styles/globals.css";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,    // 30s stale before background refetch
-      gcTime: 300_000,      // 5min in-memory cache
+      staleTime: 30_000, // 30s stale before background refetch
+      gcTime: 300_000, // 5min in-memory cache
       retry: 1,
       refetchOnWindowFocus: false, // Don't thrash on tab switch during trading
     },
@@ -36,8 +37,10 @@ if (!rootEl) throw new Error("Root element #root not found in index.html");
 
 ReactDOM.createRoot(rootEl).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </React.StrictMode>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </MotionConfig>
+  </React.StrictMode>,
 );

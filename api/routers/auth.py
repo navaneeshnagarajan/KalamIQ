@@ -1,25 +1,38 @@
 import aiosqlite
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
-from api.core.database import get_db
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
+
 from api.core.auth import (
-    hash_password, verify_password,
-    create_access_token, create_refresh_token,
-    decode_token, get_current_user,
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    get_current_user,
+    hash_password,
+    verify_password,
 )
-from api.models.auth import RegisterRequest, LoginRequest, UserResponse
+from api.core.config import get_settings
+from api.core.database import get_db
+from api.models.auth import LoginRequest, RegisterRequest, UserResponse
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-COOKIE_OPTS = {
-    "httponly": True,
-    "samesite": "strict",
-    "secure": False,  # True in production with HTTPS
-    "path": "/",
-}
+
+def _cookie_opts() -> dict:
+    settings = get_settings()
+    return {
+        "httponly": True,
+        "samesite": "strict",
+        "secure": settings.cookie_secure,  # Environment-driven (security audit H1)
+        "path": "/",
+    }
 
 
 @router.post("/register", response_model=UserResponse, status_code=201)
 async def register(req: RegisterRequest, db: aiosqlite.Connection = Depends(get_db)):
+    # Security audit C2: Registration gated behind config
+    settings = get_settings()
+    if not settings.registration_enabled:
+        raise HTTPException(status_code=403, detail="Registration is disabled")
+
     cursor = await db.execute("SELECT id FROM users WHERE email = ?", (req.email,))
     if await cursor.fetchone():
         raise HTTPException(status_code=409, detail="Email already registered")
@@ -46,14 +59,16 @@ async def login(req: LoginRequest, response: Response, db: aiosqlite.Connection 
     access_token = create_access_token(row["id"], row["email"])
     refresh_token = create_refresh_token(row["id"])
 
-    response.set_cookie("access_token", access_token, max_age=900, **COOKIE_OPTS)
-    response.set_cookie("refresh_token", refresh_token, max_age=604800, **COOKIE_OPTS)
+    response.set_cookie("access_token", access_token, max_age=900, **_cookie_opts())
+    response.set_cookie("refresh_token", refresh_token, max_age=604800, **_cookie_opts())
 
     return UserResponse(id=row["id"], email=row["email"])
 
 
 @router.post("/refresh", response_model=UserResponse)
-async def refresh(response: Response, refresh_token: str | None = Cookie(None), db: aiosqlite.Connection = Depends(get_db)):
+async def refresh(
+    response: Response, refresh_token: str | None = Cookie(None), db: aiosqlite.Connection = Depends(get_db)
+):
     if not refresh_token:
         raise HTTPException(status_code=401, detail="No refresh token")
 
@@ -68,7 +83,7 @@ async def refresh(response: Response, refresh_token: str | None = Cookie(None), 
         raise HTTPException(status_code=401, detail="User not found")
 
     new_access = create_access_token(row["id"], row["email"])
-    response.set_cookie("access_token", new_access, max_age=900, **COOKIE_OPTS)
+    response.set_cookie("access_token", new_access, max_age=900, **_cookie_opts())
 
     return UserResponse(id=row["id"], email=row["email"])
 

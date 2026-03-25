@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '{\"systemMessage\": \"REMINDER: Run verification commands (pytest, tsc --noEmit, npm run build) before claiming completion. Evidence before claims.\"}' 2>/dev/null || true",
+            "statusMessage": "Verification reminder"
+          }
+        ]
+      }
+    ]
+  }
+}

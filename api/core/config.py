@@ -1,5 +1,6 @@
-from pydantic_settings import BaseSettings
 from functools import lru_cache
+
+from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
@@ -8,19 +9,44 @@ class Settings(BaseSettings):
     debug: bool = False
 
     # Auth
-    jwt_secret: str = "change-me-in-production"
+    jwt_secret: str = ""  # REQUIRED — no default (security audit C1)
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 15
     jwt_refresh_token_expire_days: int = 7
+    registration_enabled: bool = False  # Disabled by default (security audit C2)
+    cookie_secure: bool = False  # True in production with HTTPS (security audit H1)
+    max_order_quantity: int = 5000  # Per-order safety limit (security audit H6)
 
     # OpenAlgo
     openalgo_host: str = "http://127.0.0.1:5000"
     openalgo_api_key: str = ""
 
-    # LLM
+    # LLM — Anthropic Claude
     anthropic_api_key: str = ""
+    claude_model: str = "claude-sonnet-4-20250514"
+
+    # LLM — OpenAI
+    openai_api_key: str = ""
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_model: str = "gpt-4o-mini"
+
+    # LLM — Google Gemini
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.0-flash"
+
+    # LLM — Grok/xAI (OpenAI-compat)
+    grok_api_key: str = ""
+    grok_model: str = "grok-3-mini"
+
+    # LLM — Local providers
     lmstudio_base_url: str = "http://127.0.0.1:1234/v1"
+    lmstudio_model: str = "qwen3-8b"
+    ollama_base_url: str = "http://127.0.0.1:11434/v1"
+    ollama_model: str = "qwen3:8b"
     openclaw_base_url: str = "http://127.0.0.1:18789"
+    openclaw_model: str = "lmstudio/qwen/qwen3.5-9b"
+    nemoclaw_base_url: str = ""
+    nemoclaw_model: str = ""
 
     # Data
     dhan_access_token: str = ""

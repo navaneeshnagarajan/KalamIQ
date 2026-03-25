@@ -61,8 +61,7 @@ export function PositionTable() {
         </thead>
         <tbody>
           {positions.map((pos) => {
-            const pnl =
-              pos.pnl ?? (pos.ltp - pos.avgPrice) * pos.quantity;
+            const pnl = pos.pnl ?? (pos.ltp - pos.avgPrice) * pos.quantity;
             const pnlPct =
               pos.pnlPercent ??
               (pos.avgPrice
@@ -91,7 +90,7 @@ export function PositionTable() {
                 <td
                   className={cn(
                     "px-3 py-2 text-right font-mono font-medium",
-                    pnlColor(pnl)
+                    pnlColor(pnl),
                   )}
                 >
                   {pnlSign(pnl)}
@@ -100,7 +99,7 @@ export function PositionTable() {
                 <td
                   className={cn(
                     "px-3 py-2 text-right font-mono",
-                    pnlColor(pnlPct)
+                    pnlColor(pnlPct),
                   )}
                 >
                   {formatPercent(pnlPct)}
@@ -111,6 +110,7 @@ export function PositionTable() {
                     disabled={closePosition.isPending}
                     className="p-1 rounded hover:bg-loss/20 text-dim hover:text-loss transition-colors disabled:opacity-50"
                     title="Close position"
+                    aria-label={`Close position for ${pos.symbol}`}
                   >
                     <X size={14} />
                   </button>

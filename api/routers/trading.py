@@ -11,20 +11,20 @@ POST /api/trading/kill-switch — emergency stop (1/min)
 
 Spec ref: Section 16 M7 (rate limits), C3 (idempotency)
 """
+
 import json
-from datetime import datetime, timezone
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 
 from api.core.auth import get_current_user
 from api.core.database import get_db
 from api.core.rate_limit import rate_limit
 from api.core.redis import get_redis_pool
 from api.models.trading import (
-    PlaceOrderRequest,
     ClosePositionRequest,
     KillSwitchRequest,
+    PlaceOrderRequest,
 )
 from api.services.broker.idempotency import IdempotencyLayer
 from api.services.broker.openalgo import get_broker
@@ -52,8 +52,16 @@ async def _audit_log(
             idempotency_key, request_json, response_json)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
-            action, symbol, side, quantity, price, order_id,
-            source, idempotency_key, request_json, response_json,
+            action,
+            symbol,
+            side,
+            quantity,
+            price,
+            order_id,
+            source,
+            idempotency_key,
+            request_json,
+            response_json,
         ),
     )
     await db.commit()
@@ -122,8 +130,8 @@ async def get_positions(user: dict = Depends(get_current_user)):
     broker = get_broker()
     try:
         positions = await broker.get_positions()
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Broker error: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
 
     return {"positions": positions}
 
@@ -134,8 +142,8 @@ async def get_orders(user: dict = Depends(get_current_user)):
     broker = get_broker()
     try:
         orders = await broker.get_orders()
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Broker error: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
 
     return {"orders": orders}
 
@@ -146,8 +154,8 @@ async def get_funds(user: dict = Depends(get_current_user)):
     broker = get_broker()
     try:
         funds = await broker.get_funds()
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Broker error: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
 
     return {
         "available_margin": funds.get("availablecash", 0),
@@ -219,8 +227,8 @@ async def close_all_positions(
                     product_type=pos.get("product", "MIS"),
                 )
                 results.append(r)
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Broker error: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
 
     await _audit_log(
         db=db,
@@ -271,8 +279,8 @@ async def kill_switch(
                     product_type=pos.get("product", "MIS"),
                 )
                 close_results.append(r)
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Broker error: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=502, detail="Broker service temporarily unavailable")
 
     await _audit_log(
         db=db,
@@ -285,10 +293,12 @@ async def kill_switch(
         source="UI",
         idempotency_key=req.idempotency_key,
         request_json=req.model_dump_json(),
-        response_json=json.dumps({
-            "cancelled": cancel_result,
-            "closed": len(close_results),
-        }),
+        response_json=json.dumps(
+            {
+                "cancelled": cancel_result,
+                "closed": len(close_results),
+            }
+        ),
     )
 
     return {

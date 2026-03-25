@@ -1,14 +1,19 @@
-import pytest
 import os
-from httpx import AsyncClient, ASGITransport
-from api.core.database import override_db_path, init_db
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
 from api.core.config import get_settings
+from api.core.database import init_db, override_db_path
 from api.main import create_app
 
 
 @pytest.fixture(autouse=True)
 async def setup_test_db(tmp_path):
     get_settings.cache_clear()
+    # Provide required settings so tests don't depend on a .env file
+    os.environ.setdefault("JWT_SECRET", "test-secret-key-32-bytes-minimum!!")
+    os.environ.setdefault("REGISTRATION_ENABLED", "true")
     db_path = str(tmp_path / "test.db")
     override_db_path(db_path)
     await init_db()
@@ -36,15 +41,21 @@ async def authed_client(app):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         # Register
-        await c.post("/api/auth/register", json={
-            "email": "trader@kalamiq.com",
-            "password": "TestPass123!",
-        })
+        await c.post(
+            "/api/auth/register",
+            json={
+                "email": "trader@kalamiq.com",
+                "password": "TestPass123!",
+            },
+        )
         # Login (sets cookies)
-        login_resp = await c.post("/api/auth/login", json={
-            "email": "trader@kalamiq.com",
-            "password": "TestPass123!",
-        })
+        login_resp = await c.post(
+            "/api/auth/login",
+            json={
+                "email": "trader@kalamiq.com",
+                "password": "TestPass123!",
+            },
+        )
         # Transfer cookies for subsequent requests
         c.cookies = login_resp.cookies
         yield c
