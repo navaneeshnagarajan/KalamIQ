@@ -5,6 +5,7 @@ All strategies inherit from BaseStrategy and implement entry(), adjust(), exit()
 Supports both live trading (via OpenAlgo API) and backtesting on historical Parquet data.
 """
 
+import functools
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -22,6 +23,7 @@ IST = ZoneInfo("Asia/Kolkata")
 logger = logging.getLogger("thetakine")
 
 
+@functools.lru_cache(maxsize=None)
 def _nse_holidays(year: int) -> set[date]:
     """Fetch NSE trading holidays for a given year using jugaad-data.
 
