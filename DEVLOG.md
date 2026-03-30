@@ -1,5 +1,12 @@
 # KalamIQ DEVLOG
 
+## 2026-03-30 23:55 IST | Mac | Claude Code | Phase 9 tests + audits
+
+- Added 7 Phase 9 tests (kill switch config, WS reader lifecycle, Telegram wiring)
+- Total: 364 tests passing
+- Running code review + accessibility audit in background
+- Preparing commit for Phase 9
+
 ## 2026-03-30 23:45 IST | Mac | Claude Code | Phase 9C backend — Telegram alerts, kill switch, OpenAlgo WS reader
 
 Three wire-up tasks connecting existing infrastructure.
