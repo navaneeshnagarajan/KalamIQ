@@ -54,15 +54,11 @@ class StraddleStrategy(AsyncBaseStrategy):
 
     # ── Helpers ──────────────────────────────────────────────────────
 
-    def _fallback_symbol(self, strike: float, opt_type: str) -> str:
-        """Build fallback option symbol string."""
-        return f"{self.cfg.symbol}{strike:.0f}{opt_type}"
-
     async def _sell_straddle(self, spot: float) -> None:
         """Sell ATM CE + PE at current spot."""
         strike = self.get_atm_strike(spot)
-        ce_sym = self._fallback_symbol(strike, "CE")
-        pe_sym = self._fallback_symbol(strike, "PE")
+        ce_sym = self.build_symbol(strike, "CE")
+        pe_sym = self.build_symbol(strike, "PE")
         qty = self.cfg.lot_size
 
         await self.place_order(ce_sym, "SELL", qty, position_size=-qty)

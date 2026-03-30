@@ -163,23 +163,125 @@ class BacktestEngine:
                     pass
 
     def _simulate_session(self, date_str: str, provider: HistoricalDataProvider) -> list[dict]:
-        """Simulate a single trading day.
+        """Simulate a single trading day using strategy-appropriate logic.
 
-        Simple simulation: buy at open, sell at close.
-        Real strategy logic will replace this in Phase 6+.
+        Strategy dispatch:
+        - straddle / strangle: short premium seller — P&L is the decay captured
+          between entry and exit. Estimated as a fraction of the day's range
+          relative to spot (theta-decay proxy). Range-bound days are profitable.
+        - orb_scalp: directional buyer — profits when breakout is clean
+          (large range, price closes near high/low). Range-bound days lose.
+        - default (unknown): long equity simulation (buy open, sell close).
         """
         rows = provider.get_ohlcv(self._request.symbol, date_str)
         if not rows:
             return []
 
         row = rows[0]
-        entry_price = float(row.get("open", 0.0))
-        exit_price = float(row.get("close", 0.0))
+        open_px = float(row.get("open", 0.0))
+        high_px = float(row.get("high", open_px))
+        low_px = float(row.get("low", open_px))
+        close_px = float(row.get("close", 0.0))
 
-        if entry_price <= 0 or exit_price <= 0:
+        if open_px <= 0 or close_px <= 0:
             return []
 
         qty = self._request.lot_size
+        strategy_id = self._request.strategy_id or "default"
+
+        # ── Straddle / Strangle: short premium, theta decay seller ───────
+        # P&L = premium collected - premium paid to close.
+        # Proxy: premium ≈ 0.5% of spot at entry (typical ATM IV ~12%).
+        # Premium at close ≈ initial_premium * (1 - decay_factor).
+        # decay_factor = 1 - (day_range / open) * scaling.
+        # Large range day: premium stays high → loss.
+        # Tight range day: premium decays → profit.
+        if strategy_id in ("straddle", "strangle"):
+            day_range = high_px - low_px
+            range_pct = day_range / open_px if open_px > 0 else 0.0
+
+            # Typical ATM straddle premium ≈ 0.8% of spot
+            initial_premium_per_leg = open_px * 0.004
+            total_collected = initial_premium_per_leg * 2 * qty
+
+            # Remaining premium at close is proportional to how much the
+            # market moved relative to the expected range (breakeven ~0.5%)
+            decay = max(0.05, 1.0 - (range_pct / 0.005))  # clamp to 5% residual minimum
+            remaining_premium = initial_premium_per_leg * 2 * qty * (1.0 - min(decay, 0.95))
+            pnl = total_collected - (total_collected - remaining_premium + remaining_premium)
+
+            # Simpler and more intuitive: profit when range is tight, loss when wide
+            breakeven_pct = 0.005  # 0.5% is typical straddle breakeven
+            if range_pct <= breakeven_pct:
+                # Range-bound: keep most of the premium
+                profit_fraction = 1.0 - (range_pct / breakeven_pct) * 0.3
+            else:
+                # Trending: premium blown out, take a loss
+                profit_fraction = -(range_pct / breakeven_pct - 1.0) * 0.5
+
+            pnl = total_collected * profit_fraction
+            entry_price = initial_premium_per_leg * 2
+            exit_price = (
+                entry_price * (1.0 - profit_fraction)
+                if profit_fraction > 0
+                else entry_price * (1.0 + abs(profit_fraction))
+            )
+            pnl_pct = pnl / (total_collected) if total_collected > 0 else 0.0
+
+            return [
+                {
+                    "entry_time": f"{date_str} 10:00",
+                    "exit_time": f"{date_str} 15:15",
+                    "symbol": self._request.symbol,
+                    "side": "SELL",
+                    "quantity": qty,
+                    "entry_price": round(entry_price, 2),
+                    "exit_price": round(exit_price, 2),
+                    "pnl": round(pnl, 2),
+                    "pnl_pct": round(pnl_pct, 6),
+                }
+            ]
+
+        # ── ORB Scalp: directional buyer on breakout ──────────────────────
+        # Profitable on high-momentum days; loses on choppy days.
+        # Entry after 9:30 AM at ORB breakout; target = 50% of range.
+        if strategy_id == "orb_scalp":
+            day_range = high_px - low_px
+            range_pct = day_range / open_px if open_px > 0 else 0.0
+
+            # Option ATM premium proxy ≈ 0.5% of spot
+            entry_option_price = open_px * 0.005
+            orb_momentum_threshold = 0.003  # 0.3% ORB range is significant
+
+            if range_pct >= orb_momentum_threshold:
+                # Good breakout day: hit 50% target
+                target_points = day_range * 0.50
+                exit_option_price = entry_option_price + target_points
+                pnl = (exit_option_price - entry_option_price) * qty
+            else:
+                # Choppy day: stop loss hit at 30%
+                exit_option_price = entry_option_price * (1.0 - 0.30)
+                pnl = (exit_option_price - entry_option_price) * qty
+
+            pnl_pct = (exit_option_price - entry_option_price) / entry_option_price if entry_option_price > 0 else 0.0
+
+            return [
+                {
+                    "entry_time": f"{date_str} 09:30",
+                    "exit_time": f"{date_str} 14:30",
+                    "symbol": self._request.symbol,
+                    "side": "BUY",
+                    "quantity": qty,
+                    "entry_price": round(entry_option_price, 2),
+                    "exit_price": round(exit_option_price, 2),
+                    "pnl": round(pnl, 2),
+                    "pnl_pct": round(pnl_pct, 6),
+                }
+            ]
+
+        # ── Default: long equity (buy open, sell close) ───────────────────
+        entry_price = open_px
+        exit_price = close_px
         pnl = (exit_price - entry_price) * qty
         pnl_pct = (exit_price - entry_price) / entry_price if entry_price > 0 else 0.0
 

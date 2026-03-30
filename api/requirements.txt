@@ -46,7 +46,8 @@ chromadb>=1.0.0
 # MCP Server (Phase 7)
 mcp>=1.0.0
 
-# Data Import (Phase 7) — jugaad-data already installed
+# Data Import (Phase 7)
+jugaad-data>=0.14
 pyarrow>=18.0.0
 
 # Testing

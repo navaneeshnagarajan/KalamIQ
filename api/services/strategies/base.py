@@ -27,6 +27,8 @@ from api.models.strategy import (
     TradingMode,
 )
 from api.services.broker.openalgo import OpenAlgoBroker
+from api.services.broker.symbols import build_option_symbol
+from api.services.broker.symbols import get_atm_strike as _symbols_get_atm_strike
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -198,9 +200,40 @@ class AsyncBaseStrategy(ABC):
         return float(resp.get("ltp", 0))
 
     def get_atm_strike(self, spot: float) -> float:
-        """Round spot to nearest strike interval."""
-        interval = 100 if self.cfg.symbol == "BANKNIFTY" else 50
-        return round(spot / interval) * interval
+        """Round spot to nearest strike interval based on the configured symbol.
+
+        Delegates to the symbols utility which handles all NSE intervals
+        (NIFTY=50, BANKNIFTY=100, FINNIFTY=50, SENSEX=100, MIDCPNIFTY=25, etc.).
+        """
+        return _symbols_get_atm_strike(spot, self.cfg.symbol)
+
+    def build_symbol(
+        self,
+        strike: float,
+        opt_type: str,
+        weekly: bool = True,
+    ) -> str:
+        """Build a valid NSE option symbol for the strategy's underlying.
+
+        Format: {SYMBOL}{DDMMMYY}{STRIKE}{CE/PE}
+        Example: NIFTY28MAR2624800CE
+
+        Args:
+            strike: Strike price (will be converted to int).
+            opt_type: "CE" or "PE".
+            weekly: If True, use the nearest weekly expiry (default).
+                    Pass False to use monthly expiry.
+
+        Returns:
+            Valid NSE option symbol string.
+        """
+        return build_option_symbol(
+            underlying=self.cfg.symbol,
+            strike=strike,
+            option_type=opt_type,
+            expiry=None,
+            weekly=weekly,
+        )
 
     @staticmethod
     def now_ist() -> datetime:

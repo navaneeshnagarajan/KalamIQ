@@ -74,9 +74,6 @@ class ORBScalpStrategy(AsyncBaseStrategy):
 
     # ── Helpers ──────────────────────────────────────────────────────
 
-    def _fallback_symbol(self, strike: float, opt_type: str) -> str:
-        return f"{self.cfg.symbol}{strike:.0f}{opt_type}"
-
     async def _get_option_premium(self, symbol: str) -> float:
         """Fetch current LTP for an option."""
         try:
@@ -110,7 +107,7 @@ class ORBScalpStrategy(AsyncBaseStrategy):
         """Enter a breakout trade -- buy ATM CE or PE."""
         atm = self.get_atm_strike(spot)
         opt_type = "CE" if direction == "LONG_CE" else "PE"
-        sym = self._fallback_symbol(atm, opt_type)
+        sym = self.build_symbol(atm, opt_type)
         qty = self.cfg.lot_size
 
         await self.place_order(sym, "BUY", qty, position_size=qty)

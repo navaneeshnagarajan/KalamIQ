@@ -1,5 +1,27 @@
 # KalamIQ DEVLOG
 
+## 2026-03-31 00:30 IST | Mac | Claude Code | Critical F&O trading fixes — correct NSE symbols, option chain, backtest simulation
+
+**FIX 1 — NSE option symbol format (show-stopper)**
+- `api/services/broker/symbols.py` fully rewritten: added `get_atm_strike(spot, symbol)`, `get_current_weekly_expiry()`, `get_current_monthly_expiry()`, `_next_thursday()`, `_last_thursday_of_month()`, `WEEKLY_EXPIRY_SYMBOLS`, `MONTH_CODES`, updated `build_option_symbol()` to accept `(underlying, strike, option_type, expiry, weekly)` — generates correct `NIFTY28MAR2624800CE` format
+- `api/services/strategies/base.py`: `get_atm_strike()` now delegates to `symbols.get_atm_strike(spot, symbol)` for all intervals (NIFTY=50, BANKNIFTY=100, FINNIFTY=50, SENSEX=100, MIDCPNIFTY=25); added `build_symbol(strike, opt_type, weekly)` method using `build_option_symbol`
+- `api/services/strategies/straddle.py`: removed `_fallback_symbol()`; `_sell_straddle()` uses `self.build_symbol(strike, "CE/PE")`
+- `api/services/strategies/strangle.py`: removed `_fallback_symbol()`; `_sell_strangle()` uses `self.build_symbol()`; `_reenter_leg_further_otm()` uses `get_strike_interval()` instead of hardcoded values
+- `api/services/strategies/orb_scalp.py`: removed `_fallback_symbol()`; `_enter_breakout()` uses `self.build_symbol()`
+
+**FIX 2 — Option chain fetcher**
+- Created `api/services/broker/option_chain.py`: `fetch_option_chain()` tries OpenAlgo `/api/v1/optionchain` first, falls back to jugaad-data NSE public chain; `find_atm_strike()`, `find_otm_strikes()`, `find_highest_oi_strikes()` helpers; all graceful fallbacks with logging
+
+**FIX 3 — Strangle uses OI-based strike selection**
+- `strangle._sell_strangle()` now calls `fetch_option_chain()` + `find_highest_oi_strikes()` when live chain is available; falls back to fixed offsets silently
+
+**FIX 4 — jugaad-data in requirements.txt**
+- Added `jugaad-data>=0.14` to `api/requirements.txt`
+
+**FIX 5 — Backtest engine strategy-aware simulation**
+- `api/services/backtest/engine.py`: `_simulate_session()` now dispatches on `strategy_id`: straddle/strangle simulate theta-decay seller (profit on range-bound days, loss on trending days), orb_scalp simulates breakout buyer (profit on momentum days, loss on choppy days), default keeps buy-open/sell-close equity simulation
+- All changes ruff-clean, 364/364 tests passing
+
 ## 2026-03-30 23:55 IST | Mac | Claude Code | Phase 9 tests + audits
 
 - Added 7 Phase 9 tests (kill switch config, WS reader lifecycle, Telegram wiring)
