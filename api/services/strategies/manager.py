@@ -400,8 +400,7 @@ class StrategyManager:
                         abs(total_pnl),
                         threshold,
                     )
-                    await self.shutdown()  # Stops all strategies (and this monitor via cancel)
-                    # Send Telegram kill switch alert
+                    # Send Telegram BEFORE stopping (shutdown may cancel this task)
                     try:
                         from api.services.alerts.telegram import get_telegram_service
 
@@ -413,6 +412,12 @@ class StrategyManager:
                             )
                     except Exception:
                         pass
+                    # Stop all strategies directly (don't call shutdown() which cancels this task)
+                    for sid in list(self._tasks.keys()):
+                        try:
+                            await self.stop(sid)
+                        except Exception:
+                            pass
                     break  # Stop monitoring after kill switch fires
             except asyncio.CancelledError:
                 break

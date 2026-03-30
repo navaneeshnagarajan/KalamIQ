@@ -72,9 +72,11 @@ class OpenAlgoWSReader:
             except Exception as e:
                 if self._stop:
                     break
+                # Sanitize error to avoid leaking API key in logs
+                sanitized = str(e).replace(self.api_key, "***") if self.api_key else str(e)
                 logger.warning(
                     "WS reader disconnected: %s — reconnecting in %ds",
-                    e,
+                    sanitized,
                     backoff,
                 )
                 await asyncio.sleep(backoff)

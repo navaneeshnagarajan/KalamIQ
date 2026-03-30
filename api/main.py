@@ -106,17 +106,17 @@ async def lifespan(app: FastAPI):
         await shutdown_strategy_manager()
     except Exception:
         pass
-    try:
-        from api.services.broker.openalgo import shutdown_broker
-
-        await shutdown_broker()
-    except Exception:
-        pass
-    # Phase 9C: Stop WS reader before Redis shuts down
+    # Phase 9C: Stop WS reader after strategies but before broker
     try:
         from api.services.broker.ws_reader import stop_ws_reader
 
         await stop_ws_reader()
+    except Exception:
+        pass
+    try:
+        from api.services.broker.openalgo import shutdown_broker
+
+        await shutdown_broker()
     except Exception:
         pass
     await redis_shutdown()
