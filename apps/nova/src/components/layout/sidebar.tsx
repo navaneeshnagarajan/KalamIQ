@@ -6,6 +6,8 @@ import {
   Briefcase,
   Brain,
   FlaskConical,
+  Zap,
+  Radar,
   BarChart3,
   Settings,
   ChevronLeft,
@@ -20,6 +22,8 @@ const NAV_ITEMS = [
   { to: "/positions", icon: Briefcase, label: "Positions" },
   { to: "/strategies", icon: Brain, label: "Strategies" },
   { to: "/backtest", icon: FlaskConical, label: "Backtest" },
+  { to: "/optimize", icon: Zap, label: "Optimizer" },
+  { to: "/simulation", icon: Radar, label: "Simulation" },
   { to: "/analytics", icon: BarChart3, label: "Analytics" },
   { to: "/settings", icon: Settings, label: "Settings" },
 ] as const;
@@ -36,14 +40,14 @@ export function Sidebar() {
         "border-r border-cosmic-border",
         "bg-nebula/90 backdrop-blur-xl",
         "transition-all duration-300 ease-in-out",
-        sidebarCollapsed ? "w-16" : "w-56"
+        sidebarCollapsed ? "w-16" : "w-56",
       )}
     >
       {/* Logo area */}
       <div
         className={cn(
           "flex items-center h-14 border-b border-cosmic-border shrink-0",
-          sidebarCollapsed ? "justify-center px-0" : "gap-3 px-4"
+          sidebarCollapsed ? "justify-center px-0" : "gap-3 px-4",
         )}
       >
         <div className="w-8 h-8 shrink-0 rounded-lg bg-linear-to-br from-nova-cyan to-nova-purple flex items-center justify-center text-void font-bold text-sm ai-glow">
@@ -69,24 +73,20 @@ export function Sidebar() {
               className={cn(
                 "flex items-center gap-3 rounded-lg text-sm font-medium",
                 "transition-all duration-150",
-                sidebarCollapsed
-                  ? "justify-center px-0 py-2.5"
-                  : "px-3 py-2.5",
+                sidebarCollapsed ? "justify-center px-0 py-2.5" : "px-3 py-2.5",
                 isActive
                   ? "bg-nova-cyan/10 text-nova-cyan border border-nova-cyan/20"
-                  : "text-moonlight hover:text-star-white hover:bg-stardust border border-transparent"
+                  : "text-moonlight hover:text-star-white hover:bg-stardust border border-transparent",
               )}
             >
               <Icon
                 size={18}
                 className={cn(
                   "shrink-0 transition-colors",
-                  isActive ? "text-nova-cyan" : "text-current"
+                  isActive ? "text-nova-cyan" : "text-current",
                 )}
               />
-              {!sidebarCollapsed && (
-                <span className="truncate">{label}</span>
-              )}
+              {!sidebarCollapsed && <span className="truncate">{label}</span>}
             </Link>
           );
         })}
@@ -110,14 +110,14 @@ export function Sidebar() {
           "flex items-center justify-center h-10 shrink-0",
           "border-t border-cosmic-border",
           "text-moonlight hover:text-star-white hover:bg-stardust/50",
-          "transition-all duration-150"
+          "transition-all duration-150",
         )}
       >
         <ChevronLeft
           size={16}
           className={cn(
             "transition-transform duration-300",
-            sidebarCollapsed && "rotate-180"
+            sidebarCollapsed && "rotate-180",
           )}
         />
       </button>

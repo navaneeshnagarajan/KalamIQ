@@ -1,3 +1,4 @@
+import asyncio
 import time
 from contextlib import asynccontextmanager
 
@@ -43,6 +44,22 @@ async def lifespan(app: FastAPI):
         print("DuckDB backtest table initialized.")
     except Exception as e:
         print(f"DuckDB backtest table init failed (non-fatal): {e}")
+    # Phase 8A: Initialize DuckDB optimization_results table
+    try:
+        from api.core.database import init_duckdb_optimize_table
+
+        await init_duckdb_optimize_table(settings.duckdb_path)
+        print("DuckDB optimize table initialized.")
+    except Exception as e:
+        print(f"DuckDB optimize table init failed (non-fatal): {e}")
+    # Phase 8B: Initialize DuckDB simulation_results table
+    try:
+        from api.core.database import init_duckdb_simulation_table
+
+        await init_duckdb_simulation_table(settings.duckdb_path)
+        print("DuckDB simulation table initialized.")
+    except Exception as e:
+        print(f"DuckDB simulation table init failed (non-fatal): {e}")
     # Phase 7: Start MCP server (separate port 8081, 127.0.0.1 only)
     try:
         from api.mcp.server import start_mcp_server
@@ -52,7 +69,23 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"MCP server start failed (non-fatal): {e}")
     yield
-    # Shutdown — MCP first, then strategy manager, then broker
+    # Shutdown — optimization tasks, MCP, strategy manager, broker
+    try:
+        from api.routers.optimize import _bg_tasks as opt_tasks
+
+        for task in opt_tasks:
+            task.cancel()
+        await asyncio.gather(*opt_tasks, return_exceptions=True)
+    except Exception:
+        pass
+    try:
+        from api.routers.simulation import _bg_tasks as sim_tasks
+
+        for task in sim_tasks:
+            task.cancel()
+        await asyncio.gather(*sim_tasks, return_exceptions=True)
+    except Exception:
+        pass
     try:
         from api.mcp.server import shutdown_mcp_server
 
@@ -134,6 +167,16 @@ def create_app() -> FastAPI:
     from api.routers import settings
 
     app.include_router(settings.router)
+
+    # Phase 8A: Optimization
+    from api.routers import optimize
+
+    app.include_router(optimize.router)
+
+    # Phase 8B: Simulation
+    from api.routers import simulation
+
+    app.include_router(simulation.router)
 
     return app
 

@@ -648,3 +648,209 @@ export interface ImportStatus {
   jugaad_rows: number;
   active_jobs: string[];
 }
+
+// --------------- Optimization (Phase 8A) ---------------
+
+export type OptimizeStatus =
+  | "pending"
+  | "running"
+  | "converged"
+  | "stopped"
+  | "failed";
+export type MutationMode = "random" | "grid" | "llm";
+
+export interface OptimizeRunRequest {
+  program_text: string;
+  strategy_id: string;
+  symbol: string;
+  from_date: string;
+  to_date: string;
+  mutation_mode: MutationMode;
+  max_iterations: number;
+  concurrency: number;
+  config_overrides?: Record<string, unknown>;
+}
+
+export interface OptimizeRun {
+  id: string;
+  status: OptimizeStatus;
+  strategy_id: string;
+  symbol: string;
+  from_date: string;
+  to_date: string;
+  program_text: string;
+  mutation_mode: MutationMode;
+  max_iterations: number;
+  total_experiments: number;
+  best_score: number | null;
+  best_config: Record<string, unknown> | null;
+  baseline_config: Record<string, unknown>;
+  started_at: string | null;
+  completed_at: string | null;
+  error: string | null;
+}
+
+export interface OptimizeExperiment {
+  id: string;
+  run_id: string;
+  iteration: number;
+  config: Record<string, unknown>;
+  status: string;
+  score: number | null;
+  stats: BacktestStats | null;
+  mutation_source: string | null;
+  mutation_reasoning: string | null;
+  parent_experiment_id: string | null;
+  backtest_job_id: string | null;
+  created_at: string;
+}
+
+export interface OptimizeListResponse {
+  runs: OptimizeRun[];
+}
+
+export interface OptimizeExperimentsResponse {
+  experiments: OptimizeExperiment[];
+  total: number;
+}
+
+// --------------- Simulation (Phase 8B) ---------------
+
+export type SimulationStatus =
+  | "pending"
+  | "running"
+  | "completed"
+  | "stopped"
+  | "failed";
+export type AgentPersona = "FII" | "DII" | "RETAIL" | "ALGO" | "MARKET_MAKER";
+export type AgentActionType = "BUY" | "SELL" | "HOLD" | "CLOSE";
+
+export interface SimulationConfig {
+  agent_count: number;
+  ticks_per_run: number;
+  tick_interval_ms: number;
+  llm_provider: string;
+  report_provider: string;
+  agent_distribution: Record<string, number>;
+  initial_price: number | null;
+  volatility_multiplier: number;
+}
+
+export interface SimulationRunRequest {
+  symbol: string;
+  market_date: string;
+  config?: Partial<SimulationConfig>;
+  scenario_text?: string;
+}
+
+export interface AgentState {
+  id: string;
+  persona: AgentPersona;
+  name: string;
+  position_side: string;
+  position_size: number;
+  pnl: number;
+  confidence: number;
+  accuracy_score: number;
+  last_action: string;
+  last_reasoning: string;
+}
+
+export interface ConsensusPrediction {
+  direction: string;
+  confidence: number;
+  price_target: number;
+  price_target_low: number;
+  price_target_high: number;
+  bull_pct: number;
+  bear_pct: number;
+  neutral_pct: number;
+  strongest_bull_argument: string;
+  strongest_bear_argument: string;
+  minority_report: string | null;
+}
+
+export interface AgentTradeRecord {
+  agent_id: string;
+  agent_name: string;
+  persona: AgentPersona;
+  tick: number;
+  action: AgentActionType;
+  quantity: number;
+  price: number;
+  reasoning: string;
+  confidence: number;
+}
+
+export interface SimulationRun {
+  id: string;
+  status: SimulationStatus;
+  symbol: string;
+  market_date: string;
+  agent_count: number;
+  scenario_text: string;
+  total_ticks: number;
+  consensus: ConsensusPrediction | null;
+  started_at: string | null;
+  completed_at: string | null;
+  error: string | null;
+}
+
+export interface SimulationListResponse {
+  runs: SimulationRun[];
+}
+
+export interface SimulationAgentsResponse {
+  agents: AgentState[];
+}
+
+export interface SimulationPredictionsResponse {
+  consensus: ConsensusPrediction;
+  price_path: Array<{
+    tick: number;
+    price: number;
+    bull_pct: number;
+    bear_pct: number;
+  }>;
+  agent_trades: AgentTradeRecord[];
+}
+
+export interface SimulationReportResponse {
+  report_markdown: string;
+  consensus: ConsensusPrediction;
+  generated_by: string;
+}
+
+// --------------- Simulation Bridge (Phase 8C) ---------------
+
+export interface SimulationSignal {
+  symbol: string;
+  direction: string;
+  confidence: number;
+  entry_bias: string;
+  price_target: number;
+  price_target_low: number;
+  price_target_high: number;
+  reasoning: string;
+  simulation_run_id: string;
+  timestamp: string;
+}
+
+export interface MonteCarloPath {
+  percentile: number;
+  prices: number[];
+}
+
+export interface MonteCarloFan {
+  symbol: string;
+  current_price: number;
+  steps: number;
+  paths: MonteCarloPath[];
+  timestamp: string;
+}
+
+export interface SimulationBridgeResponse {
+  signal: SimulationSignal | null;
+  monte_carlo: MonteCarloFan | null;
+  has_simulation: boolean;
+}
