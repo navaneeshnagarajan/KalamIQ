@@ -155,14 +155,16 @@ function ExperimentTable({ runId }: { runId: string }) {
   };
 
   const SortHeader = ({ col, label }: { col: string; label: string }) => (
-    <th
-      className="px-3 py-2 text-left text-xs font-medium text-moonlight cursor-pointer hover:text-star-white transition-colors"
-      onClick={() => toggleSort(col)}
-    >
-      <span className="flex items-center gap-1">
+    <th className="px-3 py-2 text-left text-xs font-medium text-moonlight">
+      <button
+        type="button"
+        className="flex items-center gap-1 cursor-pointer hover:text-star-white transition-colors"
+        onClick={() => toggleSort(col)}
+        aria-label={`Sort by ${label}`}
+      >
         {label}
         {sortBy === col && <ArrowUpDown size={12} className="text-nova-cyan" />}
-      </span>
+      </button>
     </th>
   );
 
@@ -643,6 +645,8 @@ function OptimizePage() {
               ).map(({ key, icon: Icon, label }) => (
                 <button
                   key={key}
+                  role="tab"
+                  aria-selected={activeTab === key}
                   onClick={() => setActiveTab(key)}
                   className={`flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 transition-colors ${
                     activeTab === key
