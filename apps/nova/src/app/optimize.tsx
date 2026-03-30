@@ -122,6 +122,7 @@ function RunListItem({
         }}
         className="text-dim hover:text-loss transition-colors shrink-0 mt-1"
         title="Delete run"
+        aria-label="Delete run"
       >
         <Trash2 size={14} />
       </button>

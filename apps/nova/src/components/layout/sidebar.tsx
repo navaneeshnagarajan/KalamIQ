@@ -61,7 +61,10 @@ export function Sidebar() {
       </div>
 
       {/* Navigation links */}
-      <nav className="flex-1 py-3 space-y-0.5 px-2 overflow-y-auto">
+      <nav
+        aria-label="Main navigation"
+        className="flex-1 py-3 space-y-0.5 px-2 overflow-y-auto"
+      >
         {NAV_ITEMS.map(({ to, icon: Icon, label }) => {
           const isActive =
             currentPath === to || currentPath.startsWith(to + "/");
