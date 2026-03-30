@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
 
+    # Kill switch (Task 2)
+    kill_switch_enabled: bool = False
+    kill_switch_loss_inr: float = 50000.0
+
     # CORS
     cors_origins: str = "http://localhost:3000,http://localhost:5173"
 

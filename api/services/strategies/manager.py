@@ -8,6 +8,8 @@ Singleton that manages all strategy instances:
 - get_status(id?) -- current state of one or all
 - Persists state to SQLite
 - Publishes status changes to Redis pub/sub
+- Telegram alerts on start/stop/error (Task 1)
+- Auto kill switch via periodic PnL monitor (Task 2)
 """
 
 import asyncio
@@ -18,6 +20,7 @@ from typing import Any
 
 import aiosqlite
 
+from api.core.config import get_settings
 from api.core.database import get_db_path
 from api.models.strategy import (
     STRATEGY_CONFIG_MAP,
@@ -69,6 +72,7 @@ class StrategyManager:
         self._error_messages: dict[str, str] = {}
         self._status_callbacks: list = []
         self._lock = asyncio.Lock()  # Prevent concurrent start/stop race (review I5)
+        self._pnl_monitor_task: asyncio.Task | None = None  # Task 2: kill switch monitor
 
     # ── Initialization ───────────────────────────────────────────────
 
@@ -92,8 +96,21 @@ class StrategyManager:
                 config_cls = STRATEGY_CONFIG_MAP[sid]
                 self._configs[sid.value] = config_cls().model_dump()
 
+        # Task 2: Start kill switch PnL monitor
+        self._pnl_monitor_task = asyncio.create_task(
+            self._monitor_daily_pnl(),
+            name="pnl-kill-switch-monitor",
+        )
+
     async def shutdown(self) -> None:
         """Stop all running strategies gracefully."""
+        # Task 2: Cancel PnL monitor first
+        if self._pnl_monitor_task and not self._pnl_monitor_task.done():
+            self._pnl_monitor_task.cancel()
+            try:
+                await self._pnl_monitor_task
+            except (asyncio.CancelledError, Exception):
+                pass
         for sid in list(self._tasks.keys()):
             await self.stop(sid)
         logger.info("All strategies stopped.")
@@ -200,6 +217,12 @@ class StrategyManager:
 
         logger.info("Started %s in %s mode", strategy_id, mode.value)
 
+        # Task 1: Telegram alert — fire-and-forget, non-fatal
+        asyncio.create_task(
+            self._tg_strategy_started(strategy_id, mode.value),
+            name=f"tg-started-{strategy_id}",
+        )
+
         # Record the run
         await self._record_run(strategy_id, "start", mode.value)
 
@@ -229,6 +252,15 @@ class StrategyManager:
 
         logger.info("Stopped %s", strategy_id)
 
+        # Task 1: Telegram alert — fire-and-forget, non-fatal
+        strat = self._strategies.get(strategy_id)
+        pnl = strat.pnl if strat else 0.0
+        trades = len(strat.trades) if strat else 0
+        asyncio.create_task(
+            self._tg_strategy_stopped(strategy_id, pnl, trades),
+            name=f"tg-stopped-{strategy_id}",
+        )
+
         await self._record_run(strategy_id, "stop", "")
 
         return self.get_status(strategy_id)
@@ -255,8 +287,14 @@ class StrategyManager:
         except asyncio.CancelledError:
             logger.info("Strategy %s cancelled", strategy_id)
         except Exception as e:
-            self._error_messages[strategy_id] = str(e)
+            error_msg = str(e)
+            self._error_messages[strategy_id] = error_msg
             logger.exception("Strategy %s failed: %s", strategy_id, e)
+            # Task 1: Telegram error alert — fire-and-forget, non-fatal
+            asyncio.create_task(
+                self._tg_error_alert(strategy_id, error_msg),
+                name=f"tg-error-{strategy_id}",
+            )
         finally:
             self._stopped_at[strategy_id] = datetime.now(IST).isoformat()
 
@@ -305,6 +343,81 @@ class StrategyManager:
             )
         except Exception:
             pass  # Redis might not be available
+
+    # ── Telegram helpers (Task 1) ────────────────────────────────────
+
+    async def _tg_strategy_started(self, strategy_id: str, mode: str) -> None:
+        """Send Telegram alert when a strategy starts (non-fatal)."""
+        try:
+            from api.services.alerts.telegram import get_telegram_service
+
+            tg = get_telegram_service()
+            if tg.enabled:
+                await tg.send_strategy_started(strategy_id, mode)
+        except Exception as e:
+            logger.debug("Telegram start alert failed (non-fatal): %s", e)
+
+    async def _tg_strategy_stopped(self, strategy_id: str, pnl: float, trades: int) -> None:
+        """Send Telegram alert when a strategy stops (non-fatal)."""
+        try:
+            from api.services.alerts.telegram import get_telegram_service
+
+            tg = get_telegram_service()
+            if tg.enabled:
+                await tg.send_strategy_stopped(strategy_id, pnl, trades)
+        except Exception as e:
+            logger.debug("Telegram stop alert failed (non-fatal): %s", e)
+
+    async def _tg_error_alert(self, strategy_id: str, error_msg: str) -> None:
+        """Send Telegram error alert (non-fatal)."""
+        try:
+            from api.services.alerts.telegram import get_telegram_service
+
+            tg = get_telegram_service()
+            if tg.enabled:
+                await tg.send_error_alert(strategy_id, error_msg)
+        except Exception as e:
+            logger.debug("Telegram error alert failed (non-fatal): %s", e)
+
+    # ── Kill switch PnL monitor (Task 2) ────────────────────────────
+
+    async def _monitor_daily_pnl(self) -> None:
+        """Background task: check aggregate PnL every 30s, trigger kill switch if threshold breached."""
+        while True:
+            try:
+                await asyncio.sleep(30)
+                settings = get_settings()
+                kill_enabled = settings.kill_switch_enabled
+                if not kill_enabled:
+                    continue  # Fast path — monitoring disabled
+
+                threshold = settings.kill_switch_loss_inr
+                total_pnl = sum(s.pnl for s in self._strategies.values())
+
+                if total_pnl < -abs(threshold):
+                    logger.critical(
+                        "KILL SWITCH: Daily loss %.2f exceeds threshold %.2f",
+                        abs(total_pnl),
+                        threshold,
+                    )
+                    await self.shutdown()  # Stops all strategies (and this monitor via cancel)
+                    # Send Telegram kill switch alert
+                    try:
+                        from api.services.alerts.telegram import get_telegram_service
+
+                        tg = get_telegram_service()
+                        if tg.enabled:
+                            await tg.send_error_alert(
+                                "ALL",
+                                f"KILL SWITCH TRIGGERED: Daily loss \u20b9{abs(total_pnl):.0f} exceeded threshold \u20b9{threshold:.0f}",
+                            )
+                    except Exception:
+                        pass
+                    break  # Stop monitoring after kill switch fires
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                logger.warning("PnL monitor error: %s", e)
 
 
 # ── Singleton ────────────────────────────────────────────────────────

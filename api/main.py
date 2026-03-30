@@ -28,6 +28,14 @@ async def lifespan(app: FastAPI):
         print("Redis connected.")
     except Exception as e:
         print(f"Redis connection failed (non-fatal): {e}")
+    # Phase 9C: Start OpenAlgo WS reader (ticks -> MarketDataProxy -> Redis -> frontend)
+    try:
+        from api.services.broker.ws_reader import start_ws_reader
+
+        await start_ws_reader()
+        print("OpenAlgo WS reader started.")
+    except Exception as e:
+        print(f"WS reader start failed (non-fatal): {e}")
     # Phase 4: Initialize strategy manager
     try:
         from api.services.strategies.manager import init_strategy_manager
@@ -102,6 +110,13 @@ async def lifespan(app: FastAPI):
         from api.services.broker.openalgo import shutdown_broker
 
         await shutdown_broker()
+    except Exception:
+        pass
+    # Phase 9C: Stop WS reader before Redis shuts down
+    try:
+        from api.services.broker.ws_reader import stop_ws_reader
+
+        await stop_ws_reader()
     except Exception:
         pass
     await redis_shutdown()
