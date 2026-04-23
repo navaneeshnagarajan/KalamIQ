@@ -1,8 +1,8 @@
 # KalamIQ Nova -- The Intelligent Trading Arena
 
 **Repo:** https://github.com/navaneeshnagarajan/KalamIQ
-**Status:** Nova Phase 1 complete -- foundation scaffold (FastAPI + React 19 + Cosmic theme)
-**Last updated:** 2026-03-25
+**Status:** Phases 1–9 complete (auth, market+trading, chat, strategies, analytics+backtest, AI/ML, MCP+settings, optimize+simulation, kill switch+WS reader+Telegram)
+**Last updated:** 2026-04-23
 
 AI-native Indian F&O trading cockpit built on OpenAlgo v2.
 **Nova architecture:** FastAPI backend (`api/`) + React 19 frontend (`apps/nova/`) with cosmic dark-fusion theme.
@@ -39,79 +39,41 @@ Ubuntu (Custom PC) ----> LIVE SERVER + DEBUG
 
 ## Architecture
 
+See [AGENTS.md](AGENTS.md) for the full per-file tree. High-level layout:
+
 ```
 KalamIQ/
-|-- api/                           # FastAPI backend (Uvicorn, port 8080)
-|   |-- main.py                    # FastAPI app, CORS, lifespan, router includes
-|   |-- core/
-|   |   |-- config.py              # Pydantic BaseSettings (all env vars)
-|   |   |-- database.py            # SQLite (aiosqlite) + Redis connections
-|   |   |-- auth.py                # JWT create/verify, password hash (passlib+bcrypt)
-|   |-- routers/
-|   |   |-- health.py              # GET /api/health
-|   |   |-- auth.py                # POST /api/auth/login, /register, /refresh, /me
-|   |-- models/
-|   |   |-- auth.py                # Pydantic schemas: User, LoginRequest, TokenResponse
-|   |-- services/                  # Business logic (Phase 2+ migration targets)
-|   |   |-- llm/                   # Multi-provider LLM routing (Claude, LM Studio, OpenClaw)
-|   |   |-- broker/                # OpenAlgo REST client + WS proxy + AlgoMirror
-|   |   |-- strategies/            # Migrated from old thetakine/ (straddle, strangle, ORB)
-|   |   |-- analytics/             # Migrated from old qarvest/ (Greeks, IV, screener, payoff)
-|   |   |-- ai/                    # Migrated from old zeptiq/ (LightGBM, FinRL, RAG)
-|   |   |-- data/                  # Migrated from old data/ (Dhan, jugaad, historify)
-|   |   |-- alerts/                # Migrated from old alerts/ (Telegram bot)
-|   |-- mcp/                       # MCP server for external AI agents
-|   |-- requirements.txt
-|   |-- pyproject.toml
-|
-|-- apps/
-|   |-- nova/                      # React 19 frontend (Vite, port 3000)
-|       |-- src/
-|       |   |-- app/               # TanStack Router pages (file-based routing)
-|       |   |   |-- __root.tsx     # Root layout (cosmic bg, sidebar, app shell)
-|       |   |   |-- login.tsx      # Auth page (starfield + nebula)
-|       |   |   |-- chat.tsx       # AI chat (primary interface)
-|       |   |   |-- dashboard.tsx  # Multi-panel trading grid
-|       |   |   |-- charts.tsx     # Full-screen chart view
-|       |   |   |-- positions.tsx  # Positions & P&L
-|       |   |   |-- strategies.tsx # Strategy manager
-|       |   |   |-- index.tsx      # Index redirect
-|       |   |-- components/
-|       |   |   |-- ui/            # shadcn/ui base (Button, Card, Dialog, etc.)
-|       |   |   |-- layout/        # AppShell, Sidebar, Header, CommandPalette, Toast
-|       |   |   |-- cosmos/        # Starfield, Nebula, Aurora, WarpTransition (Phase 2)
-|       |   |-- hooks/             # useKeyboard, useTheme, useChat, useWebSocket (Phase 2)
-|       |   |-- stores/            # Zustand: layout-store, settings-store
-|       |   |-- lib/               # api-client, types, constants, format, cn
-|       |   |-- styles/            # globals.css (Tailwind v4 theme), cosmos.css (animations)
-|       |   |-- main.tsx           # React entry point
-|       |-- vite.config.ts         # Vite + TanStack Router + Tailwind v4 + API proxy
-|       |-- package.json
-|
-|-- infra/                         # Deployment and automation
-|   |-- auto_login.py              # pyotp TOTP auto-login at 8:30 AM
-|   |-- check_session.py           # Health check at 9:10 AM
-|   |-- deploy.sh                  # Pull from GitHub + restart services on Ubuntu
-|
-|-- tests/
-|   |-- api/                       # Python backend tests (pytest)
-|       |-- conftest.py            # Test fixtures (async client, test DB)
-|       |-- test_auth.py           # Auth endpoint tests (9 tests)
-|       |-- test_health.py         # Health endpoint test
-|
-|-- docs/
-|   |-- superpowers/
-|   |   |-- specs/                 # Design specifications
-|   |   |-- plans/                 # Implementation plans
-|   |-- OPERATIONS_GUIDE.md
-|   |-- Kalamiq_Master_Blueprint.md
-|   |-- KalamIQ-machine-configs/   # Per-machine CLAUDE.md configs
-|
-|-- .env.example                   # Template env vars
-|-- CLAUDE.md                      # This file
-|-- AGENTS.md                      # Codebase structure for agents
-|-- DEVLOG.md                      # Agent change log
-|-- README.md
+├── api/                    FastAPI backend (Uvicorn :8080, MCP server :8081)
+│   ├── core/               config, database (SQLite+DuckDB), auth (JWT), redis, rate_limit, circuit_breaker, tasks
+│   ├── routers/            12 routers: health, auth, market, trading, chat, strategies, analytics, backtest, ai, settings, optimize, simulation
+│   ├── models/             Pydantic schemas (one file per router domain)
+│   ├── services/
+│   │   ├── llm/            Multi-provider routing: claude, openai_compat, gemini, lmstudio, openclaw, ollama — router.py picks based on complexity
+│   │   ├── broker/         OpenAlgo REST + WS reader + option_chain (OpenAlgo → jugaad-data fallback) + idempotency + symbols (NSE option format)
+│   │   ├── strategies/     base, manager, straddle, strangle, orb_scalp, regime
+│   │   ├── analytics/      greeks, iv_surface, payoff, portfolio, screener
+│   │   ├── ai/             LightGBM signal, Chronos forecast, FinRL RL agent, RAG, MiroFish simulation (scenarios + market_sim + report_agent)
+│   │   ├── backtest/       engine + async ARQ worker
+│   │   ├── data/           Dhan, jugaad-data, historify import
+│   │   ├── alerts/         Telegram bot
+│   │   └── chat_history.py SQLite chat persistence
+│   └── mcp/                MCP server on 127.0.0.1:8081 (Phase 7)
+│
+├── apps/nova/              React 19 + Vite + TanStack Router (:3000)
+│   └── src/
+│       ├── app/            14 pages: login, setup, chat, dashboard, charts, positions, strategies, analytics, backtest, optimize, simulation, settings, index, __root
+│       ├── components/     ui/ (shadcn), layout/, chat/, trading/, charts/, analytics/, backtest/, strategies/, settings/, ai/
+│       ├── hooks/          use-chat, use-websocket, use-market-data, use-positions, use-chart-sync, use-keyboard
+│       ├── stores/         10 Zustand stores: layout, settings, chat, trading, strategy, analytics, backtest, optimize, simulation, ai
+│       ├── lib/            api-client, ws-client, types, constants, format (INR), cn, utils
+│       └── styles/         globals.css (Tailwind v4 @theme), cosmos.css (starfield/nebula/aurora)
+│
+├── infra/                  auto_login.py (TOTP 8:30 AM), check_session.py (9:10 AM), deploy.sh
+├── tests/api/              pytest — 33 test files, 364 tests (see Commands for filters)
+├── docs/                   OPERATIONS_GUIDE, Kalamiq_Master_Blueprint, BOOKMARKED_REPOS, superpowers/{specs,plans}, KalamIQ-machine-configs/
+├── algomirror/ thetakine/ qarvest/ zeptiq/ data/   Empty __pycache__ stubs from pre-Nova layout — safe to delete
+├── SECURITY.md             Vulnerability reporting policy
+└── CLAUDE.md AGENTS.md DEVLOG.md README.md .env.example
 ```
 
 ## Tech Stack
@@ -146,36 +108,41 @@ KalamIQ/
 | Toasts | Sonner | latest |
 | Icons | Lucide React | latest |
 
-## Running Locally
+## Commands
 
-### Backend (FastAPI)
+First-time setup requires `.env` (copy from `.env.example`) with at minimum a 32+ char `JWT_SECRET` — startup raises if missing.
+Generate one with: `python -c "import secrets; print(secrets.token_urlsafe(64))"`
 
 ```bash
-cd ~/Documents/GitHub/KalamIQ
-source ~/kalamiq-env/bin/activate
-cp .env.example .env   # fill in values
+# Backend — Windows (Nitro, primary dev)
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r api/requirements.txt
 uvicorn api.main:app --host 0.0.0.0 --port 8080 --reload
+
+# Backend — Mac/Ubuntu
+python -m venv .venv && source .venv/bin/activate
+pip install -r api/requirements.txt
+uvicorn api.main:app --host 0.0.0.0 --port 8080 --reload
+
+# Frontend
+cd apps/nova && npm install
+npm run dev                     # Vite dev on :3000, proxies /api and /ws to :8080
+npm run build                   # tsc -b && vite build
+npm run lint                    # eslint
+npm run format                  # prettier --write src/
+npm run format:check            # prettier --check src/
+
+# Tests (backend)
+pytest tests/api/ -v                                # all 364 tests
+pytest tests/api/test_auth.py -v                    # single file
+pytest tests/api/test_auth.py::test_login_success   # single test
+pytest -k "kill_switch" -v                          # keyword filter
+ruff check api/ tests/                              # backend lint
 ```
 
-API available at http://localhost:8080. Auto-docs at http://localhost:8080/docs.
-
-### Frontend (Nova)
-
-```bash
-cd ~/Documents/GitHub/KalamIQ/apps/nova
-npm install
-npm run dev
-```
-
-Nova available at http://localhost:3000. Vite proxies `/api` and `/ws` to FastAPI at :8080.
-
-### Running Tests
-
-```bash
-cd ~/Documents/GitHub/KalamIQ
-pytest tests/api/ -v
-```
+API docs auto-generated at http://localhost:8080/docs (FastAPI Swagger UI).
+Nova dev server at http://localhost:3000.
 
 ## Brokers
 
@@ -276,6 +243,35 @@ OpenClaw:            SSH tunnel needed (ssh -N -L 18789:127.0.0.1:18789 navanees
 - Backend auth uses httpOnly JWT cookies -- no localStorage tokens
 - All API routes prefixed with `/api/` -- Vite proxies in dev, nginx in prod
 
+## Phase Status
+
+| Phase | Scope | State |
+|-------|-------|:-----:|
+| 1 | FastAPI scaffold, JWT auth (httpOnly cookies), health, Nova shell + cosmic theme | Done |
+| 2 | Market data + trading endpoints (via OpenAlgo REST) | Done |
+| 3 | AI chat — multi-provider LLM routing (Claude, OpenAI, Gemini, Grok, LM Studio, Ollama, OpenClaw) | Done |
+| 4 | Strategies (straddle, strangle, ORB scalp, regime) + manager with start/stop/pnl | Done |
+| 5 | Analytics (Greeks, IV surface, screener, payoff, portfolio) + async backtest engine | Done |
+| 6 | AI/ML — LightGBM signal, Chronos forecast, FinRL RL agent, RAG pipeline | Done |
+| 7 | Settings CRUD + MCP server (127.0.0.1:8081) for external AI agents | Done |
+| 8A | Optimization — async background parameter-sweep jobs | Done |
+| 8B | MiroFish multi-agent market simulation (5 personas, scenario injection) | Done |
+| 9 | Kill switch PnL monitor, OpenAlgo WS reader → Redis fan-out, Telegram alerts | Done |
+
+## Gotchas
+
+- **MCP server starts on :8081** (127.0.0.1-only) inside FastAPI lifespan — non-fatal if it fails, logs at startup
+- **JWT_SECRET must be ≥32 chars** or `main.py` lifespan raises `RuntimeError`
+- **`REGISTRATION_ENABLED=false` by default** (security audit C2) — flip to true to allow `/api/auth/register`
+- **`MAX_ORDER_QUANTITY=5000`** is a per-order safety cap (security audit H6)
+- **Kill switch**: `KILL_SWITCH_ENABLED=true` + `KILL_SWITCH_LOSS_INR=50000` auto-halts all strategies when daily PnL breaches the threshold (30s poll loop in strategy manager)
+- **Empty `algomirror/` `thetakine/` `qarvest/` `zeptiq/` `data/` dirs** at repo root are leftover `__pycache__` stubs from the pre-Nova layout — logic already migrated to `api/services/*`
+- **DuckDB tables** (`backtest_results`, `optimization_results`, `simulation_results`) auto-init on startup at `DUCKDB_PATH`
+- **Option chain** fetches OpenAlgo first, falls back to jugaad-data public NSE chain silently
+- **OpenAlgo WS reader** connects via `OPENALGO_API_KEY` — no-op if key is empty; auto-reconnects with exponential backoff
+- **All broker calls go through OpenAlgo** — never call a broker SDK directly
+- **Use `placesmartorder`, not `placeorder`** (position-aware, prevents duplicate legs)
+
 ## Critical Rules
 
 - NEVER commit .env, API keys, TOTP secrets, WireGuard keys, DDNS credentials
@@ -283,6 +279,7 @@ OpenClaw:            SSH tunnel needed (ssh -N -L 18789:127.0.0.1:18789 navanees
 - Test ALL strategies in Sandbox mode before live
 - Develop on Windows/Mac -> push -> pull on Ubuntu to deploy
 - SEBI: static IP, audit logs (5yr), 10 OPS limit, kill switches
+- Report security issues via [SECURITY.md](SECURITY.md), not GitHub issues
 
 ## Agent Coordination
 
@@ -308,110 +305,22 @@ Agent Name examples:
 2. Mac pulls -> tests -> pushes fixes if any
 3. Only after Mac confirms: Ubuntu `cd ~/KalamIQ && git pull` to deploy
 
-## Migration Status (Nova Phase 1 -> Phase 2+)
+## Migration (pre-Nova → Nova)
 
-Old modules have been removed from the repo (tagged at `backup/pre-nova-rewrite`).
-Their logic will be migrated into `api/services/` during Phase 2+:
+All logic from old top-level modules has been migrated into `api/services/`. The empty top-level dirs remain on disk as `__pycache__` stubs and are safe to delete once confirmed unreferenced. Full history preserved at tag `backup/pre-nova-rewrite`.
 
-| Old Module | New Location | Migration Status |
-|------------|-------------|-----------------|
-| strilox/ | apps/nova/ (full rewrite) | Phase 1: shell done, Phase 2: trading UI |
-| thetakine/ | api/services/strategies/ | Phase 2: async strategies |
-| qarvest/ | api/services/analytics/ | Phase 2: Greeks, screener, payoff |
-| zeptiq/ | api/services/ai/ | Phase 3: LightGBM, FinRL, RAG |
-| data/ | api/services/data/ | Phase 2: Dhan, jugaad, historify |
-| algomirror/ | api/services/broker/ | Phase 2: multi-account routing |
-| alerts/ | api/services/alerts/ | Phase 2: Telegram integration |
+| Old Module | New Location |
+|------------|-------------|
+| strilox/ | apps/nova/ (full rewrite) |
+| thetakine/ | api/services/strategies/ |
+| qarvest/ | api/services/analytics/ |
+| zeptiq/ | api/services/ai/ |
+| data/ | api/services/data/ |
+| algomirror/ | api/services/broker/ |
+| alerts/ | api/services/alerts/ |
 
-To recover old code for reference: `git show backup/pre-nova-rewrite:<path>`
+Recover old code for reference: `git show backup/pre-nova-rewrite:<path>`
 
 ## Bookmarked Repos
 
-### Clone & Integrate (scheduled by week)
-
-| When | Repo | Purpose |
-|------|------|---------|
-| Week 2 | [openchart](https://github.com/marketcalls/openchart) | Free NSE data library |
-| Week 2 | [optionlab](https://github.com/rgaveiga/optionlab) | Options payoff calculator |
-| Week 3 | [FinRL](https://github.com/AI4Finance-Foundation/FinRL) | RL trading framework |
-| Week 3 | [agency-agents](https://github.com/msitarzewski/agency-agents) | Agent personalities for OpenClaw |
-| Week 7 | [CLI-Anything](https://github.com/HKUDS/CLI-Anything) | Auto-generate CLI for OpenAlgo |
-| Week 7 | [TradingAgents](https://github.com/TradingAgents-AI/TradingAgents) | Multi-agent LLM trading framework |
-| Week 12 | [FinMem](https://github.com/pipiku915/FinMem-LLM-StockTrading) | LLM trading with layered memory |
-| Week 12 | [LLM-TradeBot](https://github.com/EthanAlgoX/LLM-TradeBot) | Multi-agent LLM trading with dashboard |
-| Week 12 | [PrimoGPT](https://github.com/ivebotunac/PrimoGPT) | LLM + RL + Unsloth QLoRA trading |
-| Week 19 | [autoresearch](https://github.com/karpathy/autoresearch) | Overnight autonomous strategy optimization |
-| Week 19 | [autoresearch-mlx](https://github.com/trevin-creator/autoresearch-mlx) | Apple Silicon MLX port of autoresearch (for Mac) |
-| Week 19 | [unsloth](https://github.com/unslothai/unsloth) | QLoRA fine-tuning (WSL2 on Nitro) |
-
-### OpenAlgo Ecosystem (marketcalls -- clone as needed)
-
-| Repo | Purpose |
-|------|---------|
-| [openalgo](https://github.com/marketcalls/openalgo) | Core platform (already deployed) |
-| [algomirror](https://github.com/marketcalls/algomirror) | Multi-account order router (Phase 2) |
-| [fastscalper-tauri](https://github.com/marketcalls/fastscalper-tauri) | Rust desktop scalper (reference) |
-| [openalgo-desktop](https://github.com/marketcalls/openalgo-desktop) | Tauri 2.0 native app |
-| [historify](https://github.com/marketcalls/historify) | DuckDB historical data (built into OpenAlgo v2) |
-| [openquest](https://github.com/marketcalls/openquest) | QuestDB tick aggregation |
-| [openalgo-pinets](https://github.com/marketcalls/openalgo-pinets) | TradingView + PineTS indicators |
-| [openalgo-python-library](https://github.com/marketcalls/openalgo-python-library) | Python SDK (pip install openalgo) |
-| [openalgo-node](https://github.com/marketcalls/openalgo-node) | Node.js SDK |
-| [openalgo-rust](https://github.com/marketcalls/openalgo-rust) | Rust SDK |
-| [openalgo-mcp](https://github.com/marketcalls/openalgo-mcp) | MCP server for AI agents |
-| [openalgo-chrome](https://github.com/marketcalls/openalgo-chrome) | Chrome extension |
-| [OpenAlgo-Excel](https://github.com/marketcalls/OpenAlgo-Excel) | Excel add-in |
-| [openalgo-mobile](https://github.com/marketcalls/openalgo-mobile) | Flutter mobile app |
-| [openalgo-portfoliogreeks](https://github.com/marketcalls/openalgo-portfoliogreeks) | Portfolio Greeks calculator |
-| [openengine](https://github.com/marketcalls/openengine) | Event-driven backtest engine |
-| [OpenAlgoPlugin](https://github.com/marketcalls/OpenAlgoPlugin) | AmiBroker plugin |
-| [openalgo-docs](https://github.com/marketcalls/openalgo-docs) | GitBook documentation |
-| [openalgo-webpage](https://github.com/marketcalls/openalgo-webpage) | Next.js marketing site |
-
-### Indian F&O Strategy References (study, don't clone)
-
-| Repo | Purpose |
-|------|---------|
-| [algo_trading_strategies_india](https://github.com/buzzsubash/algo_trading_strategies_india) | NSE option selling strategies |
-| [Banknifty-Straddle](https://github.com/umeshpalai/Algorithmic-Trading---Backtesting---Banknifty-Straddle) | Straddle backtest reference |
-| [NSE-Option-Chain-Analyzer](https://github.com/VarunS2002/Python-NSE-Option-Chain-Analyzer) | OI analysis tool |
-| [openalgo-backtrader](https://github.com/p2c2e/openalgo-backtrader) | Backtrader integration |
-| [fully-automated-nifty-options-trading](https://github.com/srikar-kodakandla/fully-automated-nifty-options-trading) | Selenium-based Zerodha auto-trading |
-
-### AI Trading Research (study, adapt patterns)
-
-| Repo | Purpose |
-|------|---------|
-| [Stockagent](https://github.com/MingyuJ666/Stockagent) | LLM multi-agent stock trading simulation |
-| [llm-rl-finance-trader](https://github.com/franjgs/llm-rl-finance-trader) | LLM sentiment + RL portfolio optimization |
-| [Trading-Agent](https://github.com/MiChaelinzo/Trading-Agent-) | Deep Q-Learning trading agent |
-| [FinRL-Trading](https://github.com/AI4Finance-Foundation/FinRL-Trading) | FinRL trading module |
-| [FinRL_Contest_2025](https://github.com/Open-Finance-Lab/FinRL_Contest_2025) | FinRL competition reference |
-| [Autonomous-Agents](https://github.com/tmgthb/Autonomous-Agents) | Curated list of autonomous agent architectures |
-
-### Pip Install Libraries (already installed or install when needed)
-
-| Package | Repo | Status |
-|---------|------|--------|
-| vectorbt | [polakowo/vectorbt](https://github.com/polakowo/vectorbt) | Installed all machines |
-| jugaad-data | [jugaad-py/jugaad-data](https://github.com/jugaad-py/jugaad-data) | Installed all machines |
-| lightweight-charts | [tradingview/lightweight-charts](https://github.com/tradingview/lightweight-charts) | npm installed (apps/nova/) |
-| openalgo | [marketcalls/openalgo-python-library](https://github.com/marketcalls/openalgo-python-library) | Installed all machines |
-| lightgbm | [microsoft/LightGBM](https://github.com/microsoft/LightGBM) | Installed all machines |
-| scikit-learn | [scikit-learn](https://github.com/scikit-learn/scikit-learn) | Installed all machines |
-| py_vollib | [vollib/py_vollib](https://github.com/vollib/py_vollib) | Installed Mac + Ubuntu |
-| duckdb | [duckdb/duckdb](https://github.com/duckdb/duckdb) | Installed all machines |
-
-### Curated Lists (reference)
-
-| Repo | Purpose |
-|------|---------|
-| [awesome-systematic-trading](https://github.com/wangzhe3224/awesome-systematic-trading) | Quant tools master list |
-| [awesome-quant](https://github.com/wilsonfreitas/awesome-quant) | Curated quant libraries |
-
-### Broker APIs
-
-| Repo | Purpose |
-|------|---------|
-| [kotak-neo-api](https://github.com/Kotak-Neo/kotak-neo-api) | Kotak Neo Python SDK (Rs.0 execution) |
-| [kotak-neo-api-v2](https://github.com/Kotak-Neo/Kotak-neo-api-v2) | Kotak Neo v2 SDK |
+External repos used or planned for KalamIQ (integration schedule, OpenAlgo ecosystem, F&O strategy references, AI research, broker APIs, pip libs) are maintained in [docs/BOOKMARKED_REPOS.md](docs/BOOKMARKED_REPOS.md).
