@@ -218,6 +218,10 @@ dump.rdb
 # ─── Firecrawl ──────────────────────────────────────
 .firecrawl/
 
+# Playwright / visual QA scratch output
+.playwright-mcp/
+/nova-*.png
+
 # ─── GitNexus ────────────────────────────────────────
 .gitnexus/
 gitnexus-data/

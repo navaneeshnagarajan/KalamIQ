@@ -1,5 +1,12 @@
 # KalamIQ DEVLOG
 
+## 2026-06-26 14:27 IST | Nitro | Codex | Agent tooling cleanup and generated route tree normalization
+
+- Added project-local GitNexus skill documentation and a Codex verification reminder hook so agent workflows are versioned with the repo.
+- Kept Playwright MCP snapshots and temporary Nova screenshots out of Git by ignoring local visual-QA scratch output.
+- Preserved the generated TanStack route tree after frontend tooling normalized formatting.
+- Verification: `npm run build` in `apps/nova/` passed; Vite reported existing bundle-size/dynamic-import warnings.
+
 ## 2026-03-31 00:30 IST | Mac | Claude Code | Critical F&O trading fixes — correct NSE symbols, option chain, backtest simulation
 
 **FIX 1 — NSE option symbol format (show-stopper)**
