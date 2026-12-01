@@ -44,7 +44,7 @@ llama-index-embeddings-openai>=0.3.0
 chromadb>=1.0.0
 
 # MCP Server (Phase 7)
-mcp>=1.0.0
+mcp>=1.27.0
 
 # Data Import (Phase 7)
 jugaad-data>=0.14
